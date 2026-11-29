@@ -126,7 +126,8 @@ export default function ItemDetailModal({
       isOpen
       onClose={onClose}
       // Matches the Save button: only an owner's unsaved edit has anything to save.
-      onSubmit={isOwner && dirty ? () => onSave(item, patch) : undefined}
+      // Cmd+S passes { keepOpen: true } through, to save without closing.
+      onSubmit={isOwner && dirty ? (opts) => onSave(item, patch, opts) : undefined}
       title={title}
       closeOnOverlay
       headerActions={

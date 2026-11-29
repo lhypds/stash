@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, TextArea, showToast } from "@ui";
 import * as api from "@utils/api";
@@ -14,10 +14,14 @@ export default function SettingsModal({ isOpen, onClose }) {
   // or a value the server refused — rather than the message itself, so it
   // follows a language switch while the modal is open.
   const [errorKey, setErrorKey] = useState("");
+  // Settings saved with the modal kept open (Cmd+S) haven't been applied to the
+  // page yet; closing it then reloads, as a plain save does straight away.
+  const reloadOnClose = useRef(false);
 
   useEffect(() => {
     if (!isOpen || !user) return;
     let cancelled = false;
+    reloadOnClose.current = false;
     setText("");
     setSaved("");
     setErrorKey("");
@@ -35,10 +39,18 @@ export default function SettingsModal({ isOpen, onClose }) {
     };
   }, [isOpen, user, t]);
 
-  async function save() {
+  function close() {
+    onClose();
+    if (reloadOnClose.current) window.location.reload();
+  }
+
+  // `opts` is { keepOpen: true } from Cmd+S, and a click event from the button.
+  async function save(opts) {
+    const keepOpen = opts?.keepOpen === true;
+    const submitted = text;
     let settings;
     try {
-      settings = JSON.parse(text);
+      settings = JSON.parse(submitted);
       if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error("not an object");
     } catch {
       setErrorKey("app.invalidJson");
@@ -47,8 +59,9 @@ export default function SettingsModal({ isOpen, onClose }) {
     try {
       await api.saveSettings(user, settings);
       showToast(t("app.toastSaved"));
-      onClose();
-      window.location.reload();
+      reloadOnClose.current = true;
+      if (keepOpen) setSaved(submitted);
+      else close();
     } catch (err) {
       // A rejected safeIPs rule is a typo in the text still on screen, so it's
       // named next to the field instead of thrown away in a generic toast.
@@ -60,7 +73,7 @@ export default function SettingsModal({ isOpen, onClose }) {
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={close}
       onSubmit={text === saved ? undefined : save}
       title="settings.json"
       closeOnOverlay

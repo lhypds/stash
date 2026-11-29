@@ -437,11 +437,14 @@ export default function Stash() {
     }
   }
 
-  async function handleSaveItem(item, patch) {
+  // Saving closes the detail modal, unless asked to keep it open (Cmd+S): then
+  // it stays up on the saved item, with nothing left unsaved, so a second
+  // Cmd+S closes it.
+  async function handleSaveItem(item, patch, { keepOpen = false } = {}) {
     try {
       const { item: updated } = await api.updateItem(username, item.store, item.itemId, patch);
       setItems((prev) => prev.map((a) => (itemKey(a) === itemKey(updated) ? updated : a)));
-      setDetail(null);
+      setDetail((current) => (keepOpen && current && itemKey(current) === itemKey(updated) ? updated : null));
       showToast(t("app.toastSaved"));
     } catch {
       showToast(t("app.toastError"));

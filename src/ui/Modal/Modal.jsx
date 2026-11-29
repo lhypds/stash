@@ -26,9 +26,12 @@ const Modal = ({ isOpen, onClose, onSubmit, title, children, closeOnOverlay = fa
     };
   }, [isOpen]);
 
-  // Escape closes the topmost dialog, Cmd+Enter saves it. Listen during
-  // capture so other page-level shortcuts do not also run for the same key
-  // press, and so a writing area never sees the keys either.
+  // Escape closes the topmost dialog, Cmd+Enter saves it. Cmd+S saves it too,
+  // but asks for it to stay up ({ keepOpen: true }, for the dialogs that can),
+  // and with nothing left to save closes it — so pressing it twice saves and
+  // then leaves. Listen during capture so other page-level shortcuts do not
+  // also run for the same key press, and so a writing area never sees the keys
+  // either.
   useEffect(() => {
     if (!isOpen) return;
     const id = modalId.current;
@@ -44,6 +47,11 @@ const Modal = ({ isOpen, onClose, onSubmit, title, children, closeOnOverlay = fa
       // Plain Enter is a newline in the writing areas in here, so saving takes
       // a modifier: Cmd on a Mac, Ctrl everywhere else.
       else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) action = onSubmit;
+      // Taken even with nothing to save, so the browser's own "save page"
+      // never comes up over a dialog.
+      else if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+        action = onSubmit ? () => onSubmit({ keepOpen: true }) : onClose;
+      }
       if (!action) return;
 
       e.preventDefault();
