@@ -15,6 +15,12 @@
   height: 72px;
 }
 
+.bigIconLink {
+  display: block;
+  flex-shrink: 0;
+  cursor: zoom-in;
+}
+
 .info {
   display: flex;
   flex-direction: column;
@@ -27,6 +33,26 @@
 .info a {
   color: var(--ink);
   text-decoration: underline;
+}
+
+/* View, Share and Copy link, side by side: each its word with its icon after. */
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.linkAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .bundle {

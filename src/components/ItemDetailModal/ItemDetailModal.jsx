@@ -112,6 +112,26 @@ export default function ItemDetailModal({
   const patch = { note, nsfw };
   const stashedDate = item.stashedAt ? new Date(item.stashedAt).toLocaleString(i18n.language) : "";
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(item.url);
+      showToast(t("app.linkCopied"));
+    } catch {
+      showToast(t("app.copyFailed"));
+    }
+  }
+
+  // The system share sheet where there is one (phones, Safari); copying the
+  // link everywhere else. Dismissing the sheet is not a failure.
+  async function shareLink() {
+    if (!navigator.share) return copyLink();
+    try {
+      await navigator.share({ title, url: item.url });
+    } catch (err) {
+      if (err?.name !== "AbortError") copyLink();
+    }
+  }
+
   async function copyInstallCommand() {
     try {
       await navigator.clipboard.writeText(item.installCommand);
@@ -178,14 +198,32 @@ export default function ItemDetailModal({
         <div className={styles.top}>
           {/* A note's image is its content, not an icon — it gets its own
               full-width block below instead of a thumbnail up here. */}
-          {item.kind !== "note" && (
-            <ItemThumbnail
-              src={item.iconUrl}
-              name={title}
-              fallback={item.kind === "page" ? item.byline : undefined}
-              className={styles.bigIcon}
-            />
-          )}
+          {/* The cached picture opens on its own, full size: when the
+              original link is gone, it is often all that is left to read. */}
+          {item.kind !== "note" &&
+            (item.iconUrl ? (
+              <a
+                href={item.iconUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={styles.bigIconLink}
+                title={t("app.imageOpen")}
+              >
+                <ItemThumbnail
+                  src={item.iconUrl}
+                  name={title}
+                  fallback={item.kind === "page" ? item.byline : undefined}
+                  className={styles.bigIcon}
+                />
+              </a>
+            ) : (
+              <ItemThumbnail
+                src={item.iconUrl}
+                name={title}
+                fallback={item.kind === "page" ? item.byline : undefined}
+                className={styles.bigIcon}
+              />
+            ))}
           <div className={styles.info}>
             {item.byline && (
               <span>
@@ -204,9 +242,26 @@ export default function ItemDetailModal({
               {t("app.stashedAt")}: {stashedDate}
             </span>
             {item.url && (
-              <a href={item.url} target="_blank" rel="noreferrer">
-                {t("app.viewInStore")} ↗
-              </a>
+              <div className={styles.linkRow}>
+                <a href={item.url} target="_blank" rel="noreferrer" className={styles.linkAction}>
+                  {t("app.viewInStore")} ↗
+                </a>
+                <button type="button" className={styles.linkAction} onClick={shareLink}>
+                  {t("button.share")}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                    <polyline points="16 6 12 2 8 6" />
+                    <line x1="12" y1="2" x2="12" y2="15" />
+                  </svg>
+                </button>
+                <button type="button" className={styles.linkAction} onClick={copyLink}>
+                  {t("app.share")}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                </button>
+              </div>
             )}
           </div>
         </div>

@@ -1,0 +1,332 @@
+import SwiftUI
+
+/// stash's colours.
+enum Stash {
+    /// The screens' ground: a warm off-white, the same as rab's. Cards and
+    /// pictures stay white on it.
+    static let background = Color(red: 0.96, green: 0.96, blue: 0.94)
+}
+
+/// The app's compact measure: the type, the height of a row or a button, and
+/// the margins — the same on the sign-in box, the list and the share sheet,
+/// so that as much as can be is on the screen.
+enum Compact {
+    /// The app's one size of type.
+    static let font = Font.subheadline
+    /// What is said under or beside that, more quietly: a hint, a reason.
+    static let small = Font.footnote
+    /// A field, a button, a row of a page: all this tall.
+    static let row: CGFloat = 32
+    /// From the edge of the screen to a box.
+    static let margin: CGFloat = 12
+    /// From the edge of a box to what is written in it.
+    static let inset: CGFloat = 12
+    static let corner: CGFloat = 10
+    /// Between two boxes.
+    static let gap: CGFloat = 8
+}
+
+extension View {
+    /// stash's look on a whole screen: black type on white, in the system's
+    /// own face at the one size, and nothing that scrolls showing a bar for it.
+    func stashLook() -> some View {
+        font(Compact.font)
+            .tint(.black)
+            .preferredColorScheme(.light)
+            .scrollIndicators(.hidden, axes: .vertical)
+    }
+
+    /// A field or a button's label as one compact row: as tall as every
+    /// other, and as far in from its box's edge.
+    func compactRow() -> some View {
+        padding(.horizontal, Compact.inset)
+            .frame(maxWidth: .infinity, minHeight: Compact.row, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+
+    /// A list on stash's ground instead of the system's grey or white.
+    func stashBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Stash.background.ignoresSafeArea())
+    }
+
+    /// A box made as the sign-in box is: on the app's ground, rounded, with
+    /// one shadow round it and not one under each thing in it.
+    func compactBox(width: CGFloat = 260) -> some View {
+        padding(Compact.margin)
+            .frame(width: width)
+            .background(Stash.background, in: RoundedRectangle(cornerRadius: Compact.corner + 4))
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+    }
+
+    /// A word said for a moment (as rab's web toast, but rounded): white on near-black at
+    /// the foot of the screen, gone again by itself; presses go through it.
+    /// Set the binding to say something; it is cleared when the toast goes.
+    func toast(_ message: Binding<String?>, seconds: Double = 1.5) -> some View {
+        modifier(ToastModifier(message: message, seconds: seconds))
+    }
+
+    /// Asks before something is done, in a small box in the middle of the
+    /// screen: `confirm` names what is done — in red where it cannot be taken
+    /// back (`destructive`).
+    func compactDialog(isPresented: Binding<Bool>, title: Text, message: Text? = nil, confirm: LocalizedStringKey, destructive: Bool = true, action: @escaping () -> Void) -> some View {
+        modifier(CompactDialog(isPresented: isPresented, title: title, message: message, confirm: confirm, destructive: destructive, action: action))
+    }
+}
+
+/// The wheel at the end of a row or a button while what it does is being
+/// done: the small one, in a box lower than a line of the row's type, so
+/// that the row is as tall with it as without.
+struct RowSpinner: View {
+    var body: some View {
+        ProgressView()
+            .controlSize(.small)
+            .frame(width: 16, height: 12)
+    }
+}
+
+/// A button that looks the same pressed as not: nothing fades or moves under
+/// the finger.
+struct StillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.contentShape(Rectangle())
+    }
+}
+
+/// One of the bar's icons: whatever the symbol, drawn inside the same square,
+/// so that all of them are one size.
+struct BarIcon: View {
+    static let side: CGFloat = 18
+    let name: String
+    /// How much of the square it fills: a symbol that is all outline to its
+    /// edges — the person — looks larger than the others at the same size.
+    var scale: CGFloat = 1
+
+    var body: some View {
+        Image(systemName: name)
+            .resizable()
+            .scaledToFit()
+            .fontWeight(.regular)
+            .frame(width: Self.side * scale, height: Self.side * scale)
+            .frame(width: Self.side, height: Self.side)
+    }
+}
+
+/// The black button every box ends in: white on black once it can be
+/// pressed, grey until then, with the wheel at its end while it works.
+struct BlackButton: View {
+    let title: LocalizedStringKey
+    var ready = true
+    var busy = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                Spacer()
+                if busy { RowSpinner().tint(.white) }
+            }
+            .foregroundStyle(.white)
+            .compactRow()
+            .background(ready ? Color.black : Color(white: 0.78), in: RoundedRectangle(cornerRadius: Compact.corner))
+        }
+        .buttonStyle(.plain)
+        // Not `disabled`, which would fade the grey and its word further:
+        // it only takes no presses.
+        .allowsHitTesting(ready && !busy)
+    }
+}
+
+/// The top of a screen that has no navigation bar: "stash" at the left, in
+/// Gill Sans Bold, and whatever the screen can do at the right.
+struct StashHeader<Actions: View>: View {
+    @ViewBuilder var actions: Actions
+
+    @ScaledMetric private var titleSize = 24
+
+    var body: some View {
+        HStack(spacing: 18) {
+            Text(verbatim: "stash")
+                .font(.custom("GillSans-Bold", fixedSize: titleSize))
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 12)
+            actions
+                .font(.system(size: 18))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Stash.background)
+    }
+}
+
+private struct ToastModifier: ViewModifier {
+    @Binding var message: String?
+    let seconds: Double
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let message {
+                    Text(verbatim: message)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 8)
+                        .background(Color(white: 0.118).opacity(0.88), in: RoundedRectangle(cornerRadius: Compact.corner))
+                        .padding(.bottom, 24)
+                        .allowsHitTesting(false)
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+            }
+            // Each new word starts the clock again; the same word said again
+            // while it is up simply stays up until its time is out.
+            .task(id: message) {
+                guard message != nil else { return }
+                try? await Task.sleep(for: .seconds(seconds))
+                if !Task.isCancelled { message = nil }
+            }
+    }
+}
+
+/// A question asked in the middle of the screen, at the app's compact measure
+/// rather than the system's, in a box like the sign-in one: what is asked, a
+/// line under it where there is more to say, the button that does it, and
+/// the way out under that.
+private struct CompactDialog: ViewModifier {
+    @Binding var isPresented: Bool
+    let title: Text
+    let message: Text?
+    let confirm: LocalizedStringKey
+    /// Whether what is confirmed cannot be taken back: it is then in red.
+    let destructive: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if isPresented {
+                ZStack {
+                    Color.black.opacity(0.25)
+                        .ignoresSafeArea()
+                        .onTapGesture { isPresented = false }
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            title
+                                .fontWeight(.semibold)
+                            if let message {
+                                message
+                                    .font(Compact.small)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.horizontal, Compact.inset)
+                        .padding(.top, 4)
+                        Button {
+                            // The action first: putting the box away can clear
+                            // what it acts on — the delete box is shown while
+                            // an item is chosen, and closing it unchooses it.
+                            action()
+                            isPresented = false
+                        } label: {
+                            Text(confirm)
+                                .foregroundStyle(.white)
+                                .compactRow()
+                                .background(destructive ? Color.red : Color.black, in: RoundedRectangle(cornerRadius: Compact.corner))
+                        }
+                        Button {
+                            isPresented = false
+                        } label: {
+                            Text("Cancel")
+                                .font(Compact.small)
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, Compact.inset)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                    }
+                    .buttonStyle(StillButtonStyle())
+                    .font(Compact.font)
+                    .compactBox()
+                    .accessibilityAddTraits(.isModal)
+                }
+            }
+        }
+        // There at once and gone at once: nothing fades.
+        .transaction { $0.animation = nil }
+    }
+}
+
+/// The arrow that asks for what is on screen again: a ring open at the upper
+/// right, with an arrowhead where it ends at the top — the look of the
+/// system's arrow, drawn so that it can go round without swinging about.
+struct RefreshIcon: View {
+    static let side: CGFloat = 14
+
+    var body: some View {
+        RefreshArrow()
+            .frame(width: Self.side, height: Self.side)
+    }
+}
+
+private struct RefreshArrow: Shape {
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let radius = side * 0.37
+        let head = side * 0.2
+        let to = Angle.degrees(270)
+
+        var line = Path()
+        line.addArc(center: center, radius: radius, startAngle: .degrees(0), endAngle: to, clockwise: false)
+
+        let angle = CGFloat(to.radians)
+        let out = CGPoint(x: cos(angle), y: sin(angle))
+        let along = CGPoint(x: -sin(angle), y: cos(angle))
+        let tip = CGPoint(
+            x: center.x + out.x * radius + along.x * head * 0.5,
+            y: center.y + out.y * radius + along.y * head * 0.5
+        )
+        line.addLine(to: tip)
+        for way in [CGFloat(1), -1] {
+            line.move(to: tip)
+            line.addLine(to: CGPoint(
+                x: tip.x - along.x * head + out.x * head * way,
+                y: tip.y - along.y * head + out.y * head * way
+            ))
+        }
+        return line.strokedPath(StrokeStyle(lineWidth: side * 0.115, lineCap: .round, lineJoin: .round))
+    }
+}
+
+/// The arrow as a button: pressed, what is on screen is asked for again, and
+/// the arrow goes round until the answer has come — for half a second at
+/// least, an answer that comes at once otherwise showing nothing.
+struct RefreshButton: View {
+    var scale: CGFloat = 1
+    let action: () async -> Void
+
+    @State private var refreshing = false
+
+    var body: some View {
+        Button {
+            guard !refreshing else { return }
+            refreshing = true
+            Task {
+                async let shortest: Void? = try? Task.sleep(for: .milliseconds(500))
+                await action()
+                _ = await shortest
+                refreshing = false
+            }
+        } label: {
+            TimelineView(.animation(paused: !refreshing)) { timeline in
+                let part = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.8) / 0.8
+                RefreshIcon()
+                    .rotationEffect(.degrees(refreshing ? part * 360 : 0))
+            }
+            .scaleEffect(scale)
+        }
+        .accessibilityLabel("Refresh")
+    }
+}
