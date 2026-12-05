@@ -353,6 +353,22 @@
         }
       }
     },
+    "Edit settings.json": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "settings.json を編集"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑 settings.json"
+          }
+        }
+      }
+    },
     "In any app — Safari, YouTube, X, the App Store — press Share and choose stash. Not in the row? Press More at its end and turn stash on. Or copy a link and press the clipboard above.": {
       "localizations": {
         "ja": {
@@ -381,6 +397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码不正确。"
+          }
+        }
+      }
+    },
+    "Invalid JSON": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON の形式が正しくありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON 格式无效"
           }
         }
       }
@@ -621,6 +653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重置"
+          }
+        }
+      }
+    },
+    "Safe IP must be IP addresses or CIDR ranges": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe IP には IP アドレスか CIDR 範囲のみ指定できます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe IP 只能填写 IP 地址或 CIDR 网段"
           }
         }
       }

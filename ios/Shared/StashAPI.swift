@@ -20,6 +20,7 @@ struct APIError: LocalizedError {
         case "USER_NOT_FOUND": message = String(localized: "No account has that name.")
         case "LOGIN_REQUIRED": message = String(localized: "Signed out — sign in again in the stash app.")
         case "IMAGE_TOO_LARGE": message = String(localized: "The picture is too large.")
+        case "INVALID_SAFE_IPS": message = String(localized: "Safe IP must be IP addresses or CIDR ranges")
         default:
             if error == "invalid username" {
                 message = String(localized: "A username is letters, digits, - and _.")
@@ -274,6 +275,36 @@ final class StashAPI {
 
     func signOut() async {
         _ = try? await send("DELETE", "api/session", timeout: 10)
+    }
+
+    // MARK: - settings
+
+    /// The account's settings.json as the server has it, laid out to be
+    /// edited as text (as the website's settings box shows it).
+    func settings() async throws -> String {
+        let data = try await authed("GET", try userPath("/settings"))
+        guard let reply = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let settings = reply["settings"] as? [String: Any] else {
+            throw APIError(status: 0, code: nil, message: String(localized: "Invalid JSON"))
+        }
+        let pretty = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        return String(decoding: pretty, as: UTF8.self)
+    }
+
+    /// Saves settings.json from its text: it has to be a JSON object. Where
+    /// the password in it is a new one, the kept session takes it too, so
+    /// that signing in again quietly (see renew) still works.
+    func saveSettings(_ text: String) async throws {
+        guard let parsed = try? JSONSerialization.jsonObject(with: Data(text.utf8)),
+              let settings = parsed as? [String: Any] else {
+            throw APIError(status: 0, code: "INVALID_JSON", message: String(localized: "Invalid JSON"))
+        }
+        _ = try await authed("PUT", try userPath("/settings"), json: ["settings": settings])
+        if var kept = session, let password = settings["password"] as? String, !password.isEmpty, password != kept.password {
+            kept.password = password
+            session = kept
+            Keychain.save(kept)
+        }
     }
 
     // MARK: - items

@@ -223,7 +223,10 @@ struct ItemModal: View {
                 TextEditor(text: $note)
                     .font(Compact.font)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 110)
+                    // Twice as tall where there is a note already, so more of
+                    // it reads at once; by the saved note, so typing into an
+                    // empty one doesn't make the box jump.
+                    .frame(minHeight: item.note.isEmpty ? 110 : 220)
                     .padding(4)
                     .background(Color.white, in: RoundedRectangle(cornerRadius: Compact.corner))
             }

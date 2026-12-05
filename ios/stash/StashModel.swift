@@ -71,6 +71,20 @@ final class StashModel {
         }
     }
 
+    /// settings.json, as text to be edited.
+    func settings() async throws -> String {
+        guard let api else { throw APIError.saying(status: 401, code: "LOGIN_REQUIRED", error: nil) }
+        return try await api.settings()
+    }
+
+    /// Saves settings.json, then asks for the stash again: what is listed
+    /// (stores, nsfw) can turn on them.
+    func saveSettings(_ text: String) async throws {
+        guard let api else { return }
+        try await api.saveSettings(text)
+        await load()
+    }
+
     func delete(_ item: StashItem) async throws {
         guard let api else { return }
         try await api.delete(item)

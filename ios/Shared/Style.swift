@@ -70,8 +70,10 @@ extension View {
     /// Asks before something is done, in a small box in the middle of the
     /// screen: `confirm` names what is done — in red where it cannot be taken
     /// back (`destructive`).
-    func compactDialog(isPresented: Binding<Bool>, title: Text, message: Text? = nil, confirm: LocalizedStringKey, destructive: Bool = true, action: @escaping () -> Void) -> some View {
-        modifier(CompactDialog(isPresented: isPresented, title: title, message: message, confirm: confirm, destructive: destructive, action: action))
+    /// `other`, where given, is a second thing the box can do, in black
+    /// above the first.
+    func compactDialog(isPresented: Binding<Bool>, title: Text, message: Text? = nil, other: (title: LocalizedStringKey, action: () -> Void)? = nil, confirm: LocalizedStringKey, destructive: Bool = true, action: @escaping () -> Void) -> some View {
+        modifier(CompactDialog(isPresented: isPresented, title: title, message: message, other: other, confirm: confirm, destructive: destructive, action: action))
     }
 }
 
@@ -199,6 +201,7 @@ private struct CompactDialog: ViewModifier {
     @Binding var isPresented: Bool
     let title: Text
     let message: Text?
+    let other: (title: LocalizedStringKey, action: () -> Void)?
     let confirm: LocalizedStringKey
     /// Whether what is confirmed cannot be taken back: it is then in red.
     let destructive: Bool
@@ -223,6 +226,17 @@ private struct CompactDialog: ViewModifier {
                         }
                         .padding(.horizontal, Compact.inset)
                         .padding(.top, 4)
+                        if let other {
+                            Button {
+                                other.action()
+                                isPresented = false
+                            } label: {
+                                Text(other.title)
+                                    .foregroundStyle(.white)
+                                    .compactRow()
+                                    .background(Color.black, in: RoundedRectangle(cornerRadius: Compact.corner))
+                            }
+                        }
                         Button {
                             // The action first: putting the box away can clear
                             // what it acts on — the delete box is shown while

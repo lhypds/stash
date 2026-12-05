@@ -41,7 +41,9 @@ first link in them, or the words as a note; else a picture, as a note with it.
 **The app.** The stash, newest first. A row opens its page; swiping it, or
 holding it, deletes it (asked first) — holding also shares or copies its link.
 The bar: the clipboard stashes what was copied, through the same card; the
-person shows whose account it is and signs out; the arrow asks for the stash
+person shows whose account it is, opens settings.json to edit as text (the
+same file the website's settings box edits; a new password in it is kept for
+the quiet sign-in too) and signs out; the arrow asks for the stash
 again (as does coming back to the app).
 
 

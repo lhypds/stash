@@ -12,6 +12,8 @@ struct StashView: View {
     /// What was pasted, being stashed in the box over the list.
     @State private var draft: StashDraft?
     @State private var account = false
+    /// Whether settings.json is up, being edited.
+    @State private var editingSettings = false
     @State private var nothingToPaste = false
     /// The item a long press asked to delete.
     @State private var deleting: StashItem?
@@ -80,10 +82,16 @@ struct StashView: View {
                         .id(item.id)
                 }
             }
+            .overlay {
+                if editingSettings {
+                    SettingsModal(onClose: { editingSettings = false })
+                }
+            }
             .compactDialog(
                 isPresented: $account,
                 title: Text(verbatim: model.username ?? ""),
                 message: Text("Signed in to \(model.server)"),
+                other: ("Edit settings.json", { editingSettings = true }),
                 confirm: "Sign out"
             ) {
                 Task { await model.signOut() }
@@ -115,7 +123,10 @@ struct StashView: View {
                 if scenePhase == .active { Task { await model.load() } }
             }
             .onChange(of: model.isSignedIn) {
-                if !model.isSignedIn { draft = nil }
+                if !model.isSignedIn {
+                    draft = nil
+                    editingSettings = false
+                }
             }
     }
 
