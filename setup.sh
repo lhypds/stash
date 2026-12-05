@@ -27,6 +27,12 @@ cd "$ROOT"
 echo "Installing dependencies with $PKG..."
 "$PKG" install
 
+# The page screenshots need puppeteer's own Chrome. Its install script is
+# meant to fetch it, but a package manager that skips build scripts leaves
+# it out without a word, and every capture then fails — so fetch it here.
+echo "Installing Chrome for screenshots..."
+"$PKG" exec puppeteer browsers install chrome
+
 echo "Building frontend..."
 "$PKG" run build
 

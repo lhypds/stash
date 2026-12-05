@@ -165,9 +165,19 @@ function captureInBackground(username, store, itemId, url) {
       const jsonFile = path.join(dir, "item.json");
       const record = await readJson(jsonFile, null);
       // record is null if the item was deleted mid-capture
-      if (record) await writeJson(jsonFile, { ...record, screenshotFile: file });
+      if (record) {
+        const { screenshotFailed, ...rest } = record;
+        await writeJson(jsonFile, { ...rest, screenshotFile: file });
+      }
     })
-    .catch((err) => console.error("screenshot failed:", err.message));
+    .catch(async (err) => {
+      console.error("screenshot failed:", err.message);
+      // Recorded, so the detail view can say so instead of "Capturing…" for
+      // ever; a refresh clears it and tries again.
+      const jsonFile = path.join(dir, "item.json");
+      const record = await readJson(jsonFile, null);
+      if (record && !record.screenshotFile) await writeJson(jsonFile, { ...record, screenshotFailed: true });
+    });
 }
 
 // Adds an AI title and comment to a note record; the AI title becomes its name.
@@ -758,6 +768,8 @@ app.post("/api/users/:username/items/:store/:itemId/refresh", analyzeLimiter, re
     video: analyzed.video ?? record.video,
     iconFile,
   };
+  // About to try the capture again: no longer failed, only pending.
+  if (SHOT_STORES.has(store)) delete updated.screenshotFailed;
   await writeJson(jsonFile, updated);
   if (SHOT_STORES.has(store)) captureInBackground(username, store, itemId, record.url);
   res.json({ item: withIconUrl(username, updated) });

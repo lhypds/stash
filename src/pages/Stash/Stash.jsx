@@ -111,7 +111,7 @@ export default function Stash() {
   // Page and chat screenshots are captured in the background after stashing;
   // while the detail of one without a shot is open, poll until the capture lands
   useEffect(() => {
-    if (!detail || !api.SHOT_STORES.has(detail.store) || detail.screenshotUrl) return;
+    if (!detail || !api.SHOT_STORES.has(detail.store) || detail.screenshotUrl || detail.screenshotFailed) return;
     let cancelled = false;
     let tries = 0;
     const timer = setInterval(() => {
@@ -121,7 +121,7 @@ export default function Stash() {
         .then((data) => {
           if (cancelled) return;
           const fresh = data.items.find((a) => itemKey(a) === itemKey(detail));
-          if (fresh?.screenshotUrl) {
+          if (fresh?.screenshotUrl || fresh?.screenshotFailed) {
             setItems(data.items);
             setDetail(fresh);
           }

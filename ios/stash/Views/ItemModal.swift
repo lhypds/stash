@@ -47,7 +47,8 @@ struct ItemModal: View {
     private var isVideo: Bool { item.store == "videos" && item.kind == "video" }
     /// yt can fetch from any video site it knows but WeChat's.
     private var showsVideoActions: Bool { (hasPlayer || isVideo) && source != "WeChat" }
-    private var waitsForShot: Bool { item.screenshotUrl == nil && ["pages", "chats"].contains(item.store) }
+    private var takesShot: Bool { item.screenshotUrl == nil && ["pages", "chats"].contains(item.store) }
+    private var waitsForShot: Bool { takesShot && !item.screenshotFailed }
 
     var body: some View {
         GeometryReader { screen in
@@ -91,20 +92,20 @@ struct ItemModal: View {
     // MARK: - parts
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
+        HStack(alignment: .center, spacing: 14) {
             Text(verbatim: item.title)
                 .fontWeight(.semibold)
                 .lineLimit(2)
             Spacer(minLength: 8)
             if item.kind == "note" {
                 Button { run(.thinking) { try await model.generateAI(item) } } label: {
-                    if busy == .thinking { RowSpinner() } else { BarIcon(name: "brain", scale: 0.85) }
+                    if busy == .thinking { IconSpinner() } else { BrainIcon() }
                 }
                 .accessibilityLabel("Generate with AI")
             }
             if link != nil {
                 Button { run(.refreshing) { try await model.refresh(item) } } label: {
-                    if busy == .refreshing { RowSpinner() } else { BarIcon(name: "arrow.clockwise", scale: 0.8) }
+                    if busy == .refreshing { IconSpinner() } else { BarIcon(name: "arrow.clockwise", scale: 0.8) }
                 }
                 .accessibilityLabel("Refresh")
             }
@@ -205,11 +206,15 @@ struct ItemModal: View {
                 section("Screenshot", open: shot) {
                     Picture(url: shot, kind: item.kind)
                 }
-            } else if waitsForShot {
+            } else if takesShot {
                 section("Screenshot") {
-                    HStack(spacing: 6) {
-                        RowSpinner()
-                        Text("Capturing the page…").font(Compact.small).foregroundStyle(.secondary)
+                    if item.screenshotFailed {
+                        Text("Couldn't capture the page.").font(Compact.small).foregroundStyle(.secondary)
+                    } else {
+                        HStack(spacing: 6) {
+                            RowSpinner()
+                            Text("Capturing the page…").font(Compact.small).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -318,6 +323,16 @@ struct ItemModal: View {
 
     private func show(_ word: String) {
         toast = word
+    }
+}
+
+/// The wheel in an icon's place while what it does is being done: in the
+/// same square, so nothing beside it moves (as rab's brain does).
+private struct IconSpinner: View {
+    var body: some View {
+        ProgressView()
+            .controlSize(.small)
+            .frame(width: BarIcon.side, height: BarIcon.side)
     }
 }
 

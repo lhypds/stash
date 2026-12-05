@@ -91,6 +91,8 @@ struct StashItem: Decodable, Identifiable, Hashable {
     var video: String?
     /// The whole page, captured after stashing (pages and chats).
     var screenshotUrl: String?
+    /// The capture was tried and did not work (a refresh tries again).
+    var screenshotFailed: Bool
     var nsfw: Bool
     /// A note's AI title and comment, where it has been asked for one.
     var ai: AI?
@@ -104,7 +106,7 @@ struct StashItem: Decodable, Identifiable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case store, itemId, kind, name, byline, url, iconUrl, note, stashedAt
-        case preview, installCommand, video, screenshotUrl, nsfw, ai
+        case preview, installCommand, video, screenshotUrl, screenshotFailed, nsfw, ai
     }
 
     init(from decoder: Decoder) throws {
@@ -122,6 +124,7 @@ struct StashItem: Decodable, Identifiable, Hashable {
         installCommand = (try? values.decodeIfPresent(String.self, forKey: .installCommand)).flatMap { $0?.isEmpty == false ? $0 : nil }
         video = (try? values.decodeIfPresent(String.self, forKey: .video)).flatMap { $0?.isEmpty == false ? $0 : nil }
         screenshotUrl = try? values.decodeIfPresent(String.self, forKey: .screenshotUrl)
+        screenshotFailed = (try? values.decodeIfPresent(Bool.self, forKey: .screenshotFailed)) ?? false
         nsfw = (try? values.decodeIfPresent(Bool.self, forKey: .nsfw)) ?? false
         ai = try? values.decodeIfPresent(AI.self, forKey: .ai)
     }

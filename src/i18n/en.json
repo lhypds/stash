@@ -110,6 +110,7 @@
     "screenshot": "Screenshot",
     "screenshotOpen": "Open full screenshot",
     "screenshotPending": "Capturing the page…",
+    "screenshotFailed": "Couldn't capture the page.",
     "video": "Video",
     "videoOpen": "Watch on site",
     "actions": "Actions",

@@ -108,6 +108,7 @@
     "screenshot": "スクリーンショット",
     "screenshotOpen": "全体のスクリーンショットを開く",
     "screenshotPending": "スクリーンショットを撮影中…",
+    "screenshotFailed": "ページをキャプチャできませんでした。",
     "video": "動画",
     "videoOpen": "サイトで視聴",
     "actions": "操作",

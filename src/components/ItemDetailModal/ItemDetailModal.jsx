@@ -353,7 +353,7 @@ export default function ItemDetailModal({
         ) : SHOT_STORES.has(item.store) ? (
           <div>
             <label className={styles.label}>{t("app.screenshot")}</label>
-            <p className={styles.shotPending}>{t("app.screenshotPending")}</p>
+            <p className={styles.shotPending}>{t(item.screenshotFailed ? "app.screenshotFailed" : "app.screenshotPending")}</p>
           </div>
         ) : null}
 

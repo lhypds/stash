@@ -108,6 +108,7 @@
     "screenshot": "网页截图",
     "screenshotOpen": "查看完整截图",
     "screenshotPending": "正在截图…",
+    "screenshotFailed": "无法截取页面。",
     "video": "视频",
     "videoOpen": "去原网站观看",
     "actions": "操作",
