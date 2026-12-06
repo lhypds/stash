@@ -15,6 +15,7 @@ import * as api from "@utils/api";
 import { extractUrls, isPrivateChatGPTUrl, sourceName, sourceBucket, OTHER_SOURCE } from "@utils/url";
 import { itemMeta, itemTitle } from "@utils/item";
 import { isNoteFile } from "@utils/file";
+import { track } from "@utils/track";
 import { useUser } from "@contexts/UserContext";
 import styles from "./stash.module.css";
 
@@ -217,6 +218,7 @@ export default function Stash() {
       const country = countryForLang(i18n.language);
       const settled = await Promise.allSettled(stores.map((s) => api.searchStore(s, term, country)));
       const results = settled.filter((r) => r.status === "fulfilled").flatMap((r) => r.value.results);
+      track("search", { stores, results: results.length });
       if (results.length === 0 && settled.every((r) => r.status === "rejected")) {
         setSearch(null);
         showToast(t("app.searchFailed"));
@@ -243,6 +245,7 @@ export default function Stash() {
     setSearch({ term, mode: "analyze", loading: true, results: [] });
     const country = countryForLang(i18n.language);
     const settled = await Promise.allSettled(urls.map((u) => api.analyzeUrl(u, country)));
+    track("analyze", { urls: urls.length, failed: settled.filter((r) => r.status === "rejected").length });
     const results = [];
     const seen = new Set();
     const failed = [];
@@ -303,6 +306,7 @@ export default function Stash() {
         ...(typeof note === "string" ? { note } : {}),
         ...(typeof nsfw === "boolean" ? { nsfw } : {}),
       });
+      track("stash_item", { store: item.store });
       if (isOwner) setItems((prev) => [item, ...prev]);
       // With a single result, stashing it is naturally "done" — back to the
       // stash. With more than one (e.g. several pasted links, or a video
@@ -393,6 +397,7 @@ export default function Stash() {
     if (ai) showToast(t("app.aiGenerating"), null);
     try {
       const { item } = await api.createNote(user, { text, image, imageName, nsfw, ai });
+      track("create_note", { image: Boolean(image), ai: ai === true });
       if (isOwner) setItems((prev) => [item, ...prev]);
       closeNote();
       showToast(t("app.toastStashed", { name: toastName(item, t) }));
@@ -430,6 +435,7 @@ export default function Stash() {
   async function copyItemTo(item, store = null, note = null, nsfw = null) {
     try {
       const { item: copied } = await api.copyItem(user, username, item.store, item.itemId, store, note, nsfw);
+      track("copy_item", { store: copied.store });
       setViewerItems((prev) => [copied, ...prev]);
       showToast(t("app.toastStashed", { name: toastName(copied, t) }));
     } catch (err) {
@@ -443,6 +449,7 @@ export default function Stash() {
   async function handleSaveItem(item, patch, { keepOpen = false } = {}) {
     try {
       const { item: updated } = await api.updateItem(username, item.store, item.itemId, patch);
+      track("save_item", { store: item.store });
       setItems((prev) => prev.map((a) => (itemKey(a) === itemKey(updated) ? updated : a)));
       setDetail((current) => (keepOpen && current && itemKey(current) === itemKey(updated) ? updated : null));
       showToast(t("app.toastSaved"));
@@ -459,6 +466,7 @@ export default function Stash() {
     try {
       const country = countryForLang(i18n.language);
       const { item: updated } = await api.refreshItem(username, item.store, item.itemId, country);
+      track("refresh_item", { store: item.store });
       setItems((prev) => prev.map((a) => (itemKey(a) === itemKey(updated) ? updated : a)));
       // Leave ItemDetailModal mounted rather than remounting it, so its note
       // state (which only syncs from `item` on first render) keeps whatever
@@ -474,6 +482,7 @@ export default function Stash() {
     showToast(t("app.aiGenerating"), null);
     try {
       const { item: updated } = await api.generateAI(username, item.store, item.itemId);
+      track("generate_ai", { store: item.store });
       setItems((prev) => prev.map((a) => (itemKey(a) === itemKey(updated) ? updated : a)));
       setDetail(updated);
       hideToast();
@@ -489,6 +498,7 @@ export default function Stash() {
   async function deleteItem(item) {
     try {
       await api.removeItem(username, item.store, item.itemId);
+      track("delete_item", { store: item.store });
       setItems((prev) => prev.filter((a) => itemKey(a) !== itemKey(item)));
       setDetail(null);
       showToast(t("app.toastDeleted"));

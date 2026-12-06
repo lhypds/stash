@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import * as api from "@utils/api";
+import { track } from "@utils/track";
 
 const KEY = "stash:user";
 const USERNAME_RE =
@@ -53,6 +54,7 @@ export function UserProvider({ children }) {
 
   const login = async (username, password) => {
     await api.login(username, password);
+    track("login");
     localStorage.setItem(KEY, username);
     setUser(username);
   };
@@ -61,12 +63,14 @@ export function UserProvider({ children }) {
   // confirmed and the password just chosen, and what comes back is a session.
   const register = async (username, password) => {
     await api.createUser(username, password);
+    track("register");
     localStorage.setItem(KEY, username);
     setUser(username);
   };
 
   const logout = async () => {
     await api.logout().catch(() => {});
+    track("logout");
     localStorage.removeItem(KEY);
     setUser(null);
   };
