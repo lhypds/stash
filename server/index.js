@@ -105,10 +105,27 @@ async function writeJson(file, value) {
   await fs.writeFile(file, JSON.stringify(value, null, 2) + "\n");
 }
 
+// Whether an item counts as nsfw: flagged by hand (the NS box), or from a
+// platform that is nothing else (see isNsfwUrl). The source settles it on its
+// own, so the box reads ticked for such an item and unticking it doesn't take.
+const isNsfwItem = (item) => item?.nsfw === true || isNsfwUrl(item?.url);
+
+// An analyzed result with the NS box pre-ticked when its source is an nsfw
+// platform — and its `related` card (a video's channel) likewise — so it is
+// stashed flagged whether or not the store picker is opened on the way.
+function withNsfwFlag(result) {
+  if (!result || typeof result !== "object") return result;
+  const flagged = isNsfwItem(result) ? { ...result, nsfw: true } : result;
+  return flagged.related ? { ...flagged, related: withNsfwFlag(flagged.related) } : flagged;
+}
+
 function withIconUrl(username, record) {
   const base = `/data/users/${encodeURIComponent(username)}/stores/${record.store}/${record.itemId}`;
   return {
     ...record,
+    // Derived as well as stored, so an item stashed from an nsfw platform
+    // before the flag was set for it automatically still reads as flagged.
+    nsfw: isNsfwItem(record),
     // A note's image keeps the name it was attached with (see noteImageName),
     // which can hold spaces or non-ASCII; every other store's is generated and
     // encodes to itself.
@@ -357,13 +374,13 @@ app.get("/api/analyze", analyzeLimiter, async (req, res) => {
   if (type !== "url" && type !== "search") return res.status(400).json({ error: "invalid store" });
 
   try {
-    res.json({ result: await analyzeSource(url.href, store, country) });
+    res.json({ result: withNsfwFlag(await analyzeSource(url.href, store, country)) });
   } catch (err) {
     // A link we can't read is still a link worth keeping: hand back a bare
     // Page carrying the URL itself, so the paste ends in a stashable card
     // instead of an error (see unanalyzedItem).
     console.error("analyze failed:", err.message);
-    res.json({ result: unanalyzedItem(url.href) });
+    res.json({ result: withNsfwFlag(unanalyzedItem(url.href)) });
   }
 });
 
@@ -534,8 +551,7 @@ app.get("/api/users/:username/stash", async (req, res) => {
       // they're all still there once the toggle is off and from an allowed
       // address. A record stashed before the flag existed
       // simply lacks it, which reads as unflagged.
-      const nsfw = record?.nsfw === true || isNsfwUrl(record?.url);
-      if (record && (showNsfw || !nsfw)) items.push(withIconUrl(username, record));
+      if (record && (showNsfw || !isNsfwItem(record))) items.push(withIconUrl(username, record));
     }
   }
   items.sort((a, b) => (b.stashedAt || "").localeCompare(a.stashedAt || ""));
@@ -589,8 +605,9 @@ app.post("/api/users/:username/items", requireOwner, async (req, res) => {
     note: typeof note === "string" ? note : "",
     // Ticked in the same picker: keeps the item out of the listing while
     // settings.hideNsfw is on, whatever its URL (see GET .../stash). Anything but
-    // an explicit true is unflagged, so a stray value can't hide an item.
-    nsfw: nsfw === true,
+    // an explicit true is unflagged, so a stray value can't hide an item — unless
+    // the URL is an nsfw platform's, which flags it on its own (see isNsfwItem).
+    nsfw: nsfw === true || isNsfwUrl(resolvedUrl),
     stashedAt: new Date().toISOString(),
   };
   await writeJson(jsonFile, record);
@@ -703,6 +720,7 @@ app.post("/api/users/:username/items/:store/:itemId/copy", requireOwner, async (
     }
   }
   if (nsfw !== null) record.nsfw = nsfw;
+  record.nsfw = isNsfwItem(record);
   await writeJson(destFile, record);
   res.status(201).json({ item: withIconUrl(username, record) });
 });
@@ -727,6 +745,7 @@ app.patch("/api/users/:username/items/:store/:itemId", requireOwner, async (req,
   // flipped from its detail view too (see ItemDetailModal). It decides whether
   // the item is listed while settings.hideNsfw is on (see GET .../stash).
   if (typeof nsfw === "boolean") record.nsfw = nsfw;
+  record.nsfw = isNsfwItem(record);
   await writeJson(jsonFile, record);
   res.json({ item: withIconUrl(username, record) });
 });
