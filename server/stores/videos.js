@@ -112,7 +112,7 @@ export function sourceDisallowsThumbnail(href) {
 }
 
 // Whether an item's URL belongs to a platform flagged nsfw (currently just
-// Pornhub), used to hide such items when the viewer's settings.nsfw is off.
+// Pornhub), used to hide such items when the viewer's settings.hideNsfw is on.
 export function isNsfwUrl(href) {
   try {
     const host = new URL(href).hostname.replace(/^www\.|^m\./, "");

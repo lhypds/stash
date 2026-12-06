@@ -81,7 +81,7 @@
     "stashAsDefault": "默认",
     "stashAsHint": "收下（按住 Option 点击可选择类型）",
     "nsfw": "NS",
-    "nsfwHint": "settings.json 中 nsfw 关闭时，不会显示在收藏里",
+    "nsfwHint": "settings.json 中 hideNsfw 开启时，不会显示在收藏里",
     "resultsFor": "“{{term}}”的搜索结果",
     "backToStash": "返回收藏",
     "noResults": "没有结果。",

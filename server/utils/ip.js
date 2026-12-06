@@ -1,5 +1,5 @@
-// Client-address matching for settings.safeIPs — the addresses a user's nsfw
-// items stay visible from while their nsfw toggle is off. A rule is either an
+// Client-address matching for settings.safeIPs — the only addresses a user's
+// nsfw items are listed from while their useSafeIPs toggle is on. A rule is either an
 // IP literal or a CIDR range, in either family: "203.0.113.4", "203.0.113.0/24",
 // "2001:db8::1", "2001:db8::/32".
 

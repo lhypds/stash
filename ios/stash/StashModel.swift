@@ -78,7 +78,7 @@ final class StashModel {
     }
 
     /// Saves settings.json, then asks for the stash again: what is listed
-    /// (stores, nsfw) can turn on them.
+    /// (stores, hideNsfw) can turn on them.
     func saveSettings(_ text: String) async throws {
         guard let api else { return }
         try await api.saveSettings(text)

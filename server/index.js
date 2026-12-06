@@ -528,10 +528,11 @@ app.get("/api/users/:username/stash", async (req, res) => {
       const record = await readJson(path.join(itemDir(username, store, entry.name), "item.json"), null);
       // nsfw items — flagged as such in the store picker (record.nsfw) or from a
       // platform that is nothing else (e.g. Pornhub) — are hidden from the
-      // listing unless settings.nsfw is on *or* the request comes from one of
-      // settings.safeIPs (see nsfwVisibleFrom) — the underlying stash is
-      // untouched either way, so they're all still there once the toggle is on
-      // or from an allowed address. A record stashed before the flag existed
+      // listing unless settings.hideNsfw is off *and*, with settings.useSafeIPs
+      // on, the request comes from one of settings.safeIPs (see
+      // nsfwVisibleFrom) — the underlying stash is untouched either way, so
+      // they're all still there once the toggle is off and from an allowed
+      // address. A record stashed before the flag existed
       // simply lacks it, which reads as unflagged.
       const nsfw = record?.nsfw === true || isNsfwUrl(record?.url);
       if (record && (showNsfw || !nsfw)) items.push(withIconUrl(username, record));
@@ -587,7 +588,7 @@ app.post("/api/users/:username/items", requireOwner, async (req, res) => {
     // to re-derive from it the way an edit has to (see the PATCH below).
     note: typeof note === "string" ? note : "",
     // Ticked in the same picker: keeps the item out of the listing while
-    // settings.nsfw is off, whatever its URL (see GET .../stash). Anything but
+    // settings.hideNsfw is on, whatever its URL (see GET .../stash). Anything but
     // an explicit true is unflagged, so a stray value can't hide an item.
     nsfw: nsfw === true,
     stashedAt: new Date().toISOString(),
@@ -724,7 +725,7 @@ app.patch("/api/users/:username/items/:store/:itemId", requireOwner, async (req,
   }
   // The nsfw flag set in the store picker when the item was stashed can be
   // flipped from its detail view too (see ItemDetailModal). It decides whether
-  // the item is listed while settings.nsfw is off (see GET .../stash).
+  // the item is listed while settings.hideNsfw is on (see GET .../stash).
   if (typeof nsfw === "boolean") record.nsfw = nsfw;
   await writeJson(jsonFile, record);
   res.json({ item: withIconUrl(username, record) });
