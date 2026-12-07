@@ -83,7 +83,7 @@
     "stashAsDefault": "default",
     "stashAsHint": "Stash (⌥-click to choose a store)",
     "nsfw": "NS",
-    "nsfwHint": "Hidden from the stash while nsfw is off in settings.json",
+    "nsfwHint": "Hidden from the stash while hideNsfw is on in settings.json",
     "resultsFor": "Results for “{{term}}”",
     "backToStash": "Back to stash",
     "noResults": "No results.",

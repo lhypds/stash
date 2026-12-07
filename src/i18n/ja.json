@@ -81,7 +81,7 @@
     "stashAsDefault": "デフォルト",
     "stashAsHint": "ストック（⌥+クリックでタイプを選択）",
     "nsfw": "NS",
-    "nsfwHint": "settings.json の nsfw がオフの間はストックに表示されません",
+    "nsfwHint": "settings.json の hideNsfw がオンの間はストックに表示されません",
     "resultsFor": "「{{term}}」の検索結果",
     "backToStash": "ストックに戻る",
     "noResults": "結果がありません。",

@@ -18,8 +18,8 @@ const NOTE_HEIGHT = 260;
 
 // Writes a new note: free text whose first line becomes the card title, plus
 // one optional attached image, and an nsfw flag (the NS box beside Stash, as
-// in StashAsModal) that keeps the note out of the listing while settings.nsfw
-// is off. `initialFile` is a file the note is opening with — one dropped on
+// in StashAsModal) that keeps the note out of the listing while
+// settings.hideNsfw is on. `initialFile` is a file the note is opening with — one dropped on
 // the page rather than picked in here. `onSave` gets
 // { text, image, imageName, nsfw }; image is a data: URL, which is how the
 // server takes it, and imageName the file it came from.

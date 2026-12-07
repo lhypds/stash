@@ -16,11 +16,14 @@ const SEARCH_ENGINES = ["app_store", "google_play", "skills_dot_sh"];
 const DEFAULT_SETTINGS = {
   stores: Object.fromEntries(Object.keys(STORES).map((s) => [s, true])),
   search: Object.fromEntries(SEARCH_ENGINES.map((k) => [k, true])),
-  // Show nsfw items from anywhere. Off, they're still shown from safeIPs.
-  nsfw: false,
-  // The addresses nsfw items stay visible from while the nsfw toggle is off, as
-  // IP literals or CIDR ranges. Empty (the default) means the toggle alone
-  // decides. Ignored while the toggle is on — that shows them from anywhere.
+  // Hide nsfw items. On (the default), they're never listed; off, they are —
+  // from anywhere, or only from safeIPs when useSafeIPs is on.
+  hideNsfw: true,
+  // Narrow where nsfw items are listed to safeIPs: on, a viewer at any other
+  // address never sees them, whatever hideNsfw says. Off, hideNsfw alone decides.
+  useSafeIPs: false,
+  // The only addresses nsfw items are listed from while useSafeIPs is on, as IP
+  // literals or CIDR ranges. Ignored while useSafeIPs is off.
   safeIPs: [],
   // The password the account is signed into with, as it was typed. Empty means
   // one has still to be chosen, which is what the first step of signing in reads
@@ -61,15 +64,30 @@ export async function ensureSettings(username) {
   } catch {
     existing = null;
   }
-  // Two older shapes are settled here, so the first read of an old file tidies
+  // Three older shapes are settled here, so the first read of an old file tidies
   // it. isLocked and a second password were the stash lock, which is gone — an
   // account is got into with the password below and there is nothing further to
   // bolt — and while that lock held the shorter name, the login password was
   // written as loginPassword. A file carrying both keys means the login one is
   // loginPassword; one carrying only `password` has already been through here.
+  // The third is the nsfw toggle, which used to be written the other way round
+  // as `nsfw` (true meaning shown): it carries over as its opposite, unless the
+  // file already has a hideNsfw to go by.
   const carried = { ...(existing || {}) };
   delete carried.isLocked;
   delete carried.loginPassword;
+  delete carried.nsfw;
+  let hideNsfw =
+    typeof existing?.hideNsfw === "boolean" ? existing.hideNsfw : typeof existing?.nsfw === "boolean" ? !existing.nsfw : true;
+  // safeIPs used to be an exception to hiding — nsfw items hidden, except from
+  // those addresses — where it is now a limit on showing, switched on by
+  // useSafeIPs. A file from before useSafeIPs that hid them with addresses
+  // listed keeps what it did: shown, but only from those addresses.
+  let useSafeIPs = existing?.useSafeIPs;
+  if (typeof useSafeIPs !== "boolean") {
+    useSafeIPs = hideNsfw && readSafeIPs(existing?.safeIPs).length > 0;
+    if (useSafeIPs) hideNsfw = false;
+  }
   const password = existing?.loginPassword ?? existing?.password;
   const merged = {
     ...DEFAULT_SETTINGS,
@@ -77,7 +95,8 @@ export async function ensureSettings(username) {
     password: typeof password === "string" ? password : "",
     stores: Object.fromEntries(Object.keys(STORES).map((s) => [s, existing?.stores?.[s] ?? true])),
     search: Object.fromEntries(SEARCH_ENGINES.map((k) => [k, existing?.search?.[k] ?? true])),
-    nsfw: typeof existing?.nsfw === "boolean" ? existing.nsfw : false,
+    hideNsfw,
+    useSafeIPs,
     safeIPs: readSafeIPs(existing?.safeIPs),
   };
   if (JSON.stringify(merged) !== JSON.stringify(existing)) await writeSettings(username, merged);
@@ -91,12 +110,15 @@ export async function writeSettings(username, settings) {
   await fs.writeFile(file, JSON.stringify(settings, null, 2) + "\n");
 }
 
-// Whether nsfw items should be listed for a viewer at `ip`. The nsfw toggle on
-// means they're shown from anywhere, safeIPs or not. Off, they're hidden except
-// from one of settings.safeIPs, so a stash that's fine to open at home stays
-// clean on the office network without flipping the toggle back and forth.
+// Whether nsfw items should be listed for a viewer at `ip`. hideNsfw on means
+// they never are. Off, they're listed — from anywhere, or with useSafeIPs on
+// only from one of settings.safeIPs, so a stash that's fine to open at home
+// stays clean on the office network without flipping the toggle back and
+// forth. Anything but an explicit hideNsfw false hides, so a missing or stray
+// value fails closed.
 export function nsfwVisibleFrom(settings, ip) {
-  if (settings?.nsfw === true) return true;
+  if (settings?.hideNsfw !== false) return false;
+  if (settings?.useSafeIPs !== true) return true;
   return ipInList(ip, readSafeIPs(settings?.safeIPs));
 }
 

@@ -12,7 +12,7 @@ const NOTE_HEIGHT = 60;
 // button: the same item, filed on a shelf of the user's choosing rather than
 // the one analysis picked, with a note to file alongside it and an nsfw flag
 // (the NS box under the note) that keeps it out of the listing while
-// settings.nsfw is off. Notes are left
+// settings.hideNsfw is on. Notes are left
 // out for an analyzed result — an authored store is only written through its
 // own endpoint — but stay in for a copy, which carries the whole record (its
 // original author included) across as-is.
