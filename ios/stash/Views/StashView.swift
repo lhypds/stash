@@ -28,6 +28,10 @@ struct StashView: View {
     @State private var finding = false
     @State private var query = ""
     @FocusState private var findFocused: Bool
+    /// How far the list has scrolled under the bar: what its top edge fades by.
+    @State private var scrollFade = ScrollFadeState()
+    /// Rows fade out over this strip under the bar once they scroll up to it.
+    private static let topFadeHeight: CGFloat = 16
 
     /// What the list shows: everything, or only what matches the find box —
     /// by name, note, byline or kind, case and accents ignored.
@@ -43,6 +47,9 @@ struct StashView: View {
 
     var body: some View {
         list
+            .modifier(ScrollOffsetReader(fade: scrollFade, limit: Self.topFadeHeight))
+            // The other list starts from its top, whatever this one was scrolled to.
+            .onChange(of: showsCards) { scrollFade.offset = 0 }
             .safeAreaInset(edge: .top, spacing: 0) {
               VStack(spacing: 0) {
                 StashHeader {
@@ -72,6 +79,12 @@ struct StashView: View {
                 }
                 .buttonStyle(StillButtonStyle())
                 if finding { findBox }
+              }
+              // Hung under the bar, over the list: its top edge fades into the
+              // ground instead of being cut off by the bar.
+              .overlay(alignment: .bottom) {
+                  TopFade(fade: scrollFade)
+                      .alignmentGuide(.bottom) { $0[.top] }
               }
             }
             .background(Stash.background.ignoresSafeArea())
@@ -313,6 +326,46 @@ struct StashView: View {
                 .compactBox(width: 300)
             }
             .transaction { $0.animation = nil }
+        }
+    }
+}
+
+/// How far the list has scrolled down from its top, as far as the top fade
+/// cares. Observable, so only the fade redraws as it changes.
+@Observable
+private final class ScrollFadeState {
+    var offset: CGFloat = 0
+}
+
+/// The soft edge under the bar: there only once rows have scrolled under it,
+/// and growing with the scroll, so the first rows are not dimmed at rest.
+private struct TopFade: View {
+    let fade: ScrollFadeState
+
+    var body: some View {
+        LinearGradient(colors: [Stash.background, Stash.background.opacity(0)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: fade.offset)
+            .allowsHitTesting(false)
+    }
+}
+
+/// Reports how far a scroll view has scrolled down from its top, in whole
+/// points and clamped to `0...limit`. Needs iOS 18; on iOS 17 the offset stays
+/// at zero, which only leaves the fade out.
+private struct ScrollOffsetReader: ViewModifier {
+    let fade: ScrollFadeState
+    let limit: CGFloat
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollGeometryChange(for: CGFloat.self) { geometry in
+                min(max(geometry.contentOffset.y + geometry.contentInsets.top, 0), limit).rounded()
+            } action: { _, new in
+                fade.offset = new
+            }
+        } else {
+            content
         }
     }
 }
