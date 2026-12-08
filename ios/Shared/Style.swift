@@ -88,6 +88,52 @@ struct RowSpinner: View {
     }
 }
 
+extension View {
+    /// The wheel pulled down for at the top of a `refreshable` scroll view, at
+    /// the app's size rather than the system's: put on what the scroll view
+    /// holds, this finds the control the system puts in and scales it down to
+    /// `scale` of what it was. It turns, and what pulls it down, as before.
+    func smallRefreshControl(scale: CGFloat = 0.6) -> some View {
+        background(RefreshControlScaler(scale: scale))
+    }
+}
+
+private struct RefreshControlScaler: UIViewRepresentable {
+    let scale: CGFloat
+
+    func makeUIView(context: Context) -> Scaler { Scaler() }
+
+    func updateUIView(_ view: Scaler, context: Context) {
+        view.scale = scale
+        view.apply()
+    }
+
+    /// An empty view in the scroll view's content, for the scroll view it
+    /// is in. The control is put in by the system around when the content
+    /// is, not before: when it is not there yet, this looks again a few
+    /// times, a turn of the run loop apart.
+    final class Scaler: UIView {
+        var scale: CGFloat = 1
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { apply(tries: 10) }
+        }
+
+        func apply(tries: Int = 1) {
+            var view = superview
+            while let v = view, !(v is UIScrollView) { view = v.superview }
+            guard let control = (view as? UIScrollView)?.refreshControl else {
+                if tries > 1 {
+                    DispatchQueue.main.async { [weak self] in self?.apply(tries: tries - 1) }
+                }
+                return
+            }
+            control.transform = CGAffineTransform(scaleX: scale, y: scale)
+        }
+    }
+}
+
 /// A button that looks the same pressed as not: nothing fades or moves under
 /// the finger.
 struct StillButtonStyle: ButtonStyle {

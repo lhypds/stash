@@ -215,6 +215,7 @@ struct StashView: View {
                 }
                 .padding(.horizontal, Compact.margin)
                 .padding(.vertical, Compact.gap)
+                .smallRefreshControl()
             }
             .refreshable { await model.load() }
         } else {
