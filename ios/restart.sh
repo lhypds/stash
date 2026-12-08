@@ -26,7 +26,9 @@ for d in json.load(open(sys.argv[1]))["result"]["devices"]:
     hardware = d.get("hardwareProperties", {})
     connection = d.get("connectionProperties", {})
     if (hardware.get("platform") == "iOS"
-            and hardware.get("reality") == "physical"
+            # A phone whose tunnel is not up yet reports no "reality" at all,
+            # so rule out simulators instead of asking for "physical".
+            and hardware.get("reality") != "simulated"
             and connection.get("pairingState") == "paired"
             and connection.get("tunnelState") != "unavailable"):
         print(d["identifier"])
