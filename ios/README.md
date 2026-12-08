@@ -15,6 +15,7 @@ link in them become a note; so does a picture.
     ios/Shared/                    in both: StashAPI (the website's HTTP API), Session (the keychain),
                                    StashCard (reading a link, the note, stashing), Style (the look)
     ios/Shared/Localizable.xcstrings   English, Chinese, Japanese
+    ios/setup.sh               once: point the Mac at Xcode and finish its setup
     ios/build.sh               build it: for the simulator, or `./build.sh device` for an iPhone
     ios/restart.sh             build if needed, reinstall on a connected iPhone and reopen it
     ios/emulate.sh             build and run it in the simulator
@@ -61,6 +62,7 @@ quietly, instead of failing. Signing out deletes the item.
 Building
 --------
 
+    ios/setup.sh                 once, and after Xcode is installed or updated
     ios/emulate.sh               build and run in the simulator (the one running, else an iPhone 17)
     ios/restart.sh               build if needed, reinstall on the iPhone, reopen it
     ios/build.sh [sim|device]    only build, into ios/build/
@@ -69,3 +71,6 @@ For an iPhone the app is signed with the team of the Apple Development
 certificate in the keychain (`DEVELOPMENT_TEAM=<id>` picks another); the
 extension (`com.gcc3.stash.share`) is signed with it. The phone has to be
 paired, unlocked and in Developer Mode.
+
+`xcrun: error: unable to find utility "devicectl"` means the Mac has the
+Command Line Tools selected instead of Xcode: `ios/setup.sh` puts that right.
