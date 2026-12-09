@@ -56,6 +56,10 @@ final class StashDraft {
     /// It was in the stash before: nothing was added.
     private(set) var already = false
     var note = ""
+    /// The shelf a link is filed on: the one the server read it onto, until
+    /// another is chosen from the card's category menu (as the website's
+    /// "stash as"). Means nothing for words or a picture, which are notes.
+    var store = "pages"
 
     init(shared: Shared, api: StashAPI) {
         self.shared = shared
@@ -64,13 +68,21 @@ final class StashDraft {
         if case .link = shared { phase = .reading }
     }
 
+    /// What the item is called as it will be filed: the chosen shelf's kind
+    /// — the server names it by the shelf, whatever it was read as.
+    var kind: String {
+        storeKind(store) ?? analyzed?.kind ?? "page"
+    }
+
     /// Has the link read, where it is one.
     func read() async {
         guard case .link(let url) = shared, analyzed == nil else { return }
         phase = .reading
         error = nil
         do {
-            analyzed = try await api.analyze(url)
+            let read = try await api.analyze(url)
+            analyzed = read
+            store = read.store
             phase = .ready
         } catch {
             self.error = error.localizedDescription
@@ -95,7 +107,7 @@ final class StashDraft {
             switch shared {
             case .link:
                 guard let analyzed else { return }
-                try await api.stash(analyzed, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+                try await api.stash(analyzed, as: store, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
             case .text:
                 try await api.note(note, image: nil)
             case .image(let image):
@@ -153,6 +165,18 @@ struct StashCard: View {
             } else {
                 preview
                     .background(Color.white, in: RoundedRectangle(cornerRadius: Compact.corner))
+                // A link, once read, can be filed on another shelf than the
+                // one the server picked: the menu drops over the note and
+                // the button, so it is above them (see CompactDropdown).
+                if case .link = draft.shared, let analyzed = draft.analyzed {
+                    CompactDropdown(
+                        label: "Category",
+                        options: stashStores.map(\.store),
+                        selection: $draft.store,
+                        name: { kindName(storeKind($0) ?? $0) },
+                        tag: { $0 == analyzed.store ? "default" : nil }
+                    )
+                }
                 TextField("Add a note", text: $draft.note, axis: .vertical)
                     .lineLimit(1...6)
                     .focused($writing)
@@ -210,12 +234,14 @@ struct StashCard: View {
                     Text("Stashed as a note").font(Compact.small).foregroundStyle(.secondary)
                 }
             case .link(let url):
-                Thumb(url: draft.analyzed?.icon.flatMap(URL.init(string:)), kind: draft.analyzed?.kind ?? "page", side: 44)
+                Thumb(url: draft.analyzed?.icon.flatMap(URL.init(string:)), kind: draft.kind, side: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     if let analyzed = draft.analyzed {
                         Text(verbatim: analyzed.name.flatMap { $0.isEmpty ? nil : $0 } ?? url.absoluteString)
                             .lineLimit(3)
-                        Text(verbatim: [kindName(analyzed.kind ?? "page"), analyzed.byline ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                        // Its kind as it will be filed, so choosing another
+                        // category shows here at once.
+                        Text(verbatim: [kindName(draft.kind), analyzed.byline ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(Compact.small)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

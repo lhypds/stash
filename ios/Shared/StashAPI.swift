@@ -324,10 +324,12 @@ final class StashAPI {
         return try JSONDecoder().decode(Reply.self, from: data).result
     }
 
-    /// Stashes what a link was made into, with a note. One already in the
-    /// stash throws ALREADY_STASHED.
-    func stash(_ item: Analyzed, note: String) async throws {
-        var body: [String: Any] = ["store": item.store, "itemId": item.itemId, "note": note, "nsfw": false]
+    /// Stashes what a link was made into, on the shelf `store` — the one the
+    /// server read it onto, or another chosen in the card (as the website's
+    /// "stash as") — with a note. One already on that shelf throws
+    /// ALREADY_STASHED.
+    func stash(_ item: Analyzed, as store: String, note: String) async throws {
+        var body: [String: Any] = ["store": store, "itemId": item.itemId, "note": note, "nsfw": false]
         body["name"] = item.name ?? ""
         body["byline"] = item.byline ?? ""
         body["url"] = item.url ?? ""
@@ -383,6 +385,22 @@ final class StashAPI {
         let data = try await authed("POST", try userPath("/items/\(item.store)/\(item.itemId)/ai"), timeout: 120)
         return try JSONDecoder().decode(ItemReply.self, from: data).item
     }
+}
+
+/// The shelves a link can be filed on — the server's STORES, less notes,
+/// which are written rather than read from a link — each with what one item
+/// on it is called, in the order the website lists them. The card's category
+/// menu offers these.
+let stashStores: [(store: String, kind: String)] = [
+    ("pages", "page"), ("posts", "post"), ("publishers", "publisher"), ("videos", "video"),
+    ("channels", "channel"), ("chats", "chat"), ("repositories", "repository"),
+    ("apps", "app"), ("skills", "skill"),
+]
+
+/// What one item on a shelf is called ("posts" → "post"); nil for a shelf
+/// not known here.
+func storeKind(_ store: String) -> String? {
+    stashStores.first { $0.store == store }?.kind
 }
 
 /// What one item of a kind is called, in the phone's language.

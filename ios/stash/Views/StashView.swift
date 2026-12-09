@@ -312,6 +312,8 @@ struct StashView: View {
                         self.draft = nil
                         if stashed { Task { await model.load() } }
                     }
+                    // Above Cancel: the card's category menu drops over it.
+                    .zIndex(1)
                     Button {
                         self.draft = nil
                     } label: {

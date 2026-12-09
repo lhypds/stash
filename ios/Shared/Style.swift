@@ -187,6 +187,91 @@ struct BlackButton: View {
     }
 }
 
+/// A choice among a few, in the app's look rather than the system's menu: a
+/// white row saying what the choice is about and what is chosen, with a
+/// chevron at its end. Pressed, the choices drop down under it in a white
+/// box over whatever is below, the chosen one black on its row. A press on
+/// one, on the row again or anywhere else puts them away. `tag`, where it
+/// gives a word for a choice, is said quietly at the end of its row
+/// ("default"). Nothing animates: there at once and gone at once, as the
+/// app's boxes are.
+struct CompactDropdown<Value: Hashable>: View {
+    let label: LocalizedStringKey
+    let options: [Value]
+    @Binding var selection: Value
+    let name: (Value) -> String
+    var tag: (Value) -> LocalizedStringKey? = { _ in nil }
+
+    @State private var open = false
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: 6) {
+                Text(label).foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Text(verbatim: name(selection))
+                Image(systemName: "chevron.down")
+                    .font(Compact.small.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(open ? 180 : 0))
+            }
+            .compactRow()
+            .background(Color.white, in: RoundedRectangle(cornerRadius: Compact.corner))
+        }
+        .buttonStyle(StillButtonStyle())
+        .accessibilityValue(Text(verbatim: name(selection)))
+        .accessibilityAddTraits(.isButton)
+        // Down from the row's foot, as wide as the row, over whatever is
+        // under it — so the row (and whatever holds it) has to sit above its
+        // later siblings: see zIndex below, and where the card is shown.
+        .overlay(alignment: .top) {
+            if open { menu.offset(y: Compact.row + 4) }
+        }
+        // While the menu is down, a press anywhere else only puts it away:
+        // a sheet behind the row, far past the screen's edges, takes it.
+        .background {
+            if open {
+                Color.black.opacity(0.001)
+                    .frame(width: 4000, height: 4000)
+                    .onTapGesture { open = false }
+            }
+        }
+        .zIndex(open ? 1 : 0)
+        .transaction { $0.animation = nil }
+    }
+
+    private var menu: some View {
+        VStack(spacing: 0) {
+            ForEach(options, id: \.self) { option in
+                let chosen = option == selection
+                Button {
+                    selection = option
+                    open = false
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: name(option))
+                        Spacer(minLength: 8)
+                        if let tag = tag(option) {
+                            Text(tag)
+                                .font(Compact.small)
+                                .foregroundStyle(chosen ? Color.white.opacity(0.7) : Color.secondary)
+                        }
+                    }
+                    .foregroundStyle(chosen ? Color.white : Color.black)
+                    .compactRow()
+                    .background(chosen ? Color.black : Color.clear)
+                }
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+        .buttonStyle(StillButtonStyle())
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: Compact.corner))
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+    }
+}
+
 /// The top of a screen that has no navigation bar: "stash" at the left, in
 /// Gill Sans Bold, and whatever the screen can do at the right.
 struct StashHeader<Actions: View>: View {

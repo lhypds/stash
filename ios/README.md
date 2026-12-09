@@ -33,8 +33,11 @@ same network, `http://192.168.0.79:3204` say, works too).
 **Sharing.** In any app, Share › stash. The first time, stash may be at the end
 of the row of apps: More › turn stash on (and drag it forward). The sheet
 shows what the link was read as — its picture, its name, its kind and whose —
-a line for a note, and **Stash**. Stashed, the sheet closes by itself; one
-already in the stash says so and adds nothing.
+a **Category** row, a line for a note, and **Stash**. The category is the
+shelf the server read the link onto (marked *default*); pressed, the row
+drops the others down in the app's own look, as the website's "stash as"
+does, and the link is filed on whichever is chosen. Stashed, the sheet
+closes by itself; one already in the stash says so and adds nothing.
 
 What is taken from what was shared, in order: a web link; else words — the
 first link in them, or the words as a note; else a picture, as a note with it.
