@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Checkbox, Modal, TextArea, showToast } from "@ui";
 import ItemThumbnail from "@components/ItemThumbnail";
-import { SHOT_STORES } from "@utils/api";
+import { SHOT_STORES, STORE_KEYS, WRITE_STORES } from "@utils/api";
 import { sourceName, videoEmbedUrl } from "@utils/url";
 import { itemMeta, itemTitle } from "@utils/item";
 import { useLongPress } from "@utils/longPress";
@@ -86,6 +86,11 @@ export default function ItemDetailModal({
   // The nsfw flag the item was stashed with (see StashAsModal), editable here
   // alongside the note and saved with it.
   const [nsfw, setNsfw] = useState(item.nsfw === true);
+  // The category (store) the item is filed under, changed here and saved with
+  // the rest: the item moves to that shelf. A note stays a note, and nothing
+  // else becomes one, so a note has no picker and Notes is not offered.
+  const [store, setStore] = useState(item.store);
+  const canMove = isOwner && !WRITE_STORES.has(item.store);
   // Option-click or press-and-hold picks the store to file it under, same as on
   // the card's own Stash button (see StashAsModal).
   const stashPress = useLongPress({
@@ -108,8 +113,8 @@ export default function ItemDetailModal({
 
   const [generating, setGenerating] = useState(false);
 
-  const dirty = note !== (item.note || "") || nsfw !== (item.nsfw === true);
-  const patch = { note, nsfw };
+  const dirty = note !== (item.note || "") || nsfw !== (item.nsfw === true) || store !== item.store;
+  const patch = { note, nsfw, ...(store !== item.store ? { store } : {}) };
   const stashedDate = item.stashedAt ? new Date(item.stashedAt).toLocaleString(i18n.language) : "";
 
   async function copyLink() {
@@ -372,6 +377,26 @@ export default function ItemDetailModal({
           <div>
             <label className={styles.label}>{t("app.ai")}</label>
             <p className={styles.previewText}>{item.ai.comment}</p>
+          </div>
+        )}
+
+        {canMove && (
+          <div className={styles.categoryRow}>
+            <label className={styles.label} htmlFor="item-category">
+              {t("app.category")}
+            </label>
+            <select
+              id="item-category"
+              className={styles.categorySelect}
+              value={store}
+              onChange={(e) => setStore(e.target.value)}
+            >
+              {STORE_KEYS.filter((s) => !WRITE_STORES.has(s)).map((s) => (
+                <option key={s} value={s}>
+                  {t(`app.storeNames.${s}`)}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 

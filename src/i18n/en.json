@@ -79,6 +79,7 @@
     "invalidSafeIPs": "Safe IP must be IP addresses or CIDR ranges",
     "stash": "Stash",
     "stashed": "Stashed",
+    "category": "Category",
     "stashAs": "Stash as",
     "stashAsDefault": "default",
     "stashAsHint": "Stash (⌥-click to choose a store)",

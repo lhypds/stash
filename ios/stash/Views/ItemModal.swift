@@ -5,8 +5,9 @@ import WebKit
 /// Everything about one stashed thing, in a box over the list — what the web
 /// shows in its detail window: its picture and where it is from, its preview,
 /// install command, video and screenshot, the note, which can be changed and
-/// saved, the AI's word on a note, and the flag. Up at its top, the AI for a
-/// note and reading its link again for anything with one.
+/// saved, the AI's word on a note, the category it is filed under — which
+/// can be changed too, for anything but a note — and the flag. Up at its top,
+/// the AI for a note and reading its link again for anything with one.
 struct ItemModal: View {
     @Environment(StashModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -17,6 +18,9 @@ struct ItemModal: View {
 
     @State private var note: String
     @State private var nsfw: Bool
+    /// The shelf it is filed on: its own, until another is chosen from the
+    /// category menu; saved, the item moves there.
+    @State private var store: String
     @State private var busy: Busy?
     @State private var error: String?
     /// Said in a toast at the foot of the screen for a moment ("Copied").
@@ -30,9 +34,13 @@ struct ItemModal: View {
         self.onDelete = onDelete
         _note = State(initialValue: item.note)
         _nsfw = State(initialValue: item.nsfw)
+        _store = State(initialValue: item.store)
     }
 
-    private var dirty: Bool { note != item.note || nsfw != item.nsfw }
+    private var dirty: Bool { note != item.note || nsfw != item.nsfw || store != item.store }
+    /// A note stays a note, and nothing else becomes one: only what is on
+    /// one of the shelves a link is filed on can be moved to another.
+    private var canMove: Bool { storeKind(item.store) != nil }
     private var source: String? { sourceName(item.url) }
     private var link: URL? { item.url.isEmpty ? nil : URL(string: item.url) }
     private var embed: URL? { videoEmbedURL(item.url) }
@@ -248,6 +256,20 @@ struct ItemModal: View {
             if let error {
                 Text(verbatim: error).font(Compact.small).foregroundStyle(.red)
             }
+            if canMove {
+                // Its menu goes up, over what scrolls: under it there is
+                // only the row of buttons, and then the foot of the box.
+                CompactDropdown(
+                    label: "Category",
+                    options: stashStores.map(\.store),
+                    selection: $store,
+                    name: { kindName(storeKind($0) ?? $0) },
+                    opensUp: true
+                )
+                .font(Compact.font)
+                .disabled(busy != nil)
+                .padding(.bottom, 2)
+            }
             HStack(spacing: 10) {
                 Toggle("NSFW", isOn: $nsfw)
                     .toggleStyle(CheckToggleStyle())
@@ -257,7 +279,7 @@ struct ItemModal: View {
                     .font(Compact.small)
                     .foregroundStyle(.red)
                 Button {
-                    run(.saving, closing: true) { try await model.update(item, note: note, nsfw: nsfw) }
+                    run(.saving, closing: true) { try await model.update(item, note: note, nsfw: nsfw, store: store) }
                 } label: {
                     HStack(spacing: 6) {
                         Text("Save")

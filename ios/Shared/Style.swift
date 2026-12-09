@@ -193,14 +193,16 @@ struct BlackButton: View {
 /// box over whatever is below, the chosen one black on its row. A press on
 /// one, on the row again or anywhere else puts them away. `tag`, where it
 /// gives a word for a choice, is said quietly at the end of its row
-/// ("default"). Nothing animates: there at once and gone at once, as the
-/// app's boxes are.
+/// ("default"). `opensUp`, the choices go up over whatever is above
+/// instead, for a row with no room under it. Nothing animates: there at
+/// once and gone at once, as the app's boxes are.
 struct CompactDropdown<Value: Hashable>: View {
     let label: LocalizedStringKey
     let options: [Value]
     @Binding var selection: Value
     let name: (Value) -> String
     var tag: (Value) -> LocalizedStringKey? = { _ in nil }
+    var opensUp = false
 
     @State private var open = false
 
@@ -224,8 +226,10 @@ struct CompactDropdown<Value: Hashable>: View {
         // Down from the row's foot, as wide as the row, over whatever is
         // under it — so the row (and whatever holds it) has to sit above its
         // later siblings: see zIndex below, and where the card is shown.
-        .overlay(alignment: .top) {
-            if open { menu.offset(y: Compact.row + 4) }
+        // Going up, it is the earlier ones it covers, which it is above
+        // already.
+        .overlay(alignment: opensUp ? .bottom : .top) {
+            if open { menu.offset(y: opensUp ? -(Compact.row + 4) : Compact.row + 4) }
         }
         // While the menu is down, a press anywhere else only puts it away:
         // a sheet behind the row, far past the screen's edges, takes it.
@@ -446,15 +450,19 @@ private struct RefreshArrow: Shape {
 }
 
 /// The arrow going round, while `spinning`; still, and upright, otherwise.
+/// It sets off from upright, not from wherever the clock has it.
 struct SpinningRefreshIcon: View {
     let spinning: Bool
 
+    @State private var since: Date?
+
     var body: some View {
         TimelineView(.animation(paused: !spinning)) { timeline in
-            let part = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.8) / 0.8
+            let turns = since.map { max(timeline.date.timeIntervalSince($0), 0) / 0.8 } ?? 0
             RefreshIcon()
-                .rotationEffect(.degrees(spinning ? part * 360 : 0))
+                .rotationEffect(.degrees(spinning ? turns * 360 : 0))
         }
+        .onChange(of: spinning, initial: true) { _, now in since = now ? Date() : nil }
     }
 }
 
@@ -494,65 +502,91 @@ struct RefreshButton: View {
 /// a short pull, `distance` points for how wide it is (the stash pulls two
 /// thirds of a card), not the long one the system's control wants. While
 /// the pull is on, the arrow is in the gap, turning and darkening with it;
-/// let go past the distance, it goes round at the top of what is shown, as
-/// the bar's does, until the answer has come. On iOS 17, which cannot say
-/// when a pull is let go, the system's control, made small, does it.
+/// let go past the distance, the arrow goes round, as the bar's does, until
+/// the answer has come, in room kept for it above what is shown.
+///
+/// The scroll view must not be touched while it springs back from the
+/// pull: moved, padded, or given more to show, it stops springing and is at
+/// its top at once — a jump. So the room is not made in it: what it holds
+/// draws itself lower, by more as the spring brings it up, and settles at
+/// the room instead of at the top, the scroll view knowing nothing of it.
+/// (A `List` cannot be pulled this way: its rows cannot draw themselves
+/// lower.) The asking, too, waits for the scroll view to lie still.
+///
+/// On iOS 17, which cannot say when a pull is let go, the system's control,
+/// made small, does it all.
 struct PullToRefresh<Content: View>: View {
     let distance: (_ width: CGFloat) -> CGFloat
     let action: () async -> Void
     @ViewBuilder let content: Content
 
-    /// How far down the content is pulled past its top, while it is.
-    @State private var pull: CGFloat = 0
-    /// How far it has to be, for this width.
+    /// How far down what is shown is from its top: pulled, above nought;
+    /// scrolled away, below.
+    @State private var offset: CGFloat = 0
+    /// How far it has to be pulled, for this width.
     @State private var threshold: CGFloat = 80
     @State private var refreshing = false
+    /// The pull it was let go at.
+    @State private var from: CGFloat = 80
+    /// Let go, and not yet still: the asking has not begun.
+    @State private var waiting = false
 
     private struct Pulled: Equatable {
-        var pull: CGFloat
+        var offset: CGFloat
         var width: CGFloat
+    }
+
+    /// The room for the arrow while it goes round.
+    private var room: CGFloat { RefreshIcon.side + Compact.gap * 2 }
+
+    /// How much lower what is shown draws itself: nothing at the pull it
+    /// was let go at, the whole room at its top.
+    private var shift: CGFloat {
+        guard refreshing else { return 0 }
+        return room * min(max(1 - offset / max(from, 1), 0), 1)
     }
 
     var body: some View {
         if #available(iOS 18, *) {
             ScrollView {
-                VStack(spacing: 0) {
-                    if refreshing {
-                        SpinningRefreshIcon(spinning: true)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: RefreshIcon.side + Compact.gap * 2)
-                    }
-                    content
-                }
+                content.offset(y: shift)
             }
             .onScrollGeometryChange(for: Pulled.self) { geometry in
-                Pulled(pull: max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0),
+                Pulled(offset: -(geometry.contentOffset.y + geometry.contentInsets.top),
                        width: geometry.containerSize.width)
             } action: { _, new in
-                pull = new.pull
+                offset = new.offset
                 threshold = distance(new.width)
             }
             // The finger has let go: the pull it let go at is the one that
             // counts, not how far it went.
             .onScrollPhaseChange { old, new in
-                guard old == .interacting || old == .tracking,
-                      new != .interacting, new != .tracking,
-                      !refreshing, pull >= threshold else { return }
-                refreshing = true
+                if old == .interacting || old == .tracking,
+                   new != .interacting, new != .tracking,
+                   !refreshing, offset >= threshold {
+                    from = offset
+                    refreshing = true
+                    waiting = true
+                }
+                guard waiting, new == .idle else { return }
+                waiting = false
                 Task {
                     await askAgain(action)
-                    withAnimation(.easeOut(duration: 0.2)) { refreshing = false }
+                    withAnimation(.easeOut(duration: 0.25)) { refreshing = false }
                 }
             }
             .overlay(alignment: .top) {
-                if pull > 0, !refreshing {
-                    let part = min(pull / threshold, 1)
-                    RefreshIcon()
-                        .rotationEffect(.degrees(part * 360))
-                        .opacity(part)
-                        .offset(y: (pull - RefreshIcon.side) / 2)
-                        .allowsHitTesting(false)
-                }
+                // The arrow: in the middle of the gap while the gap is less
+                // than its room, and in the middle of its room once it is
+                // more — where it goes round, so that letting go moves what
+                // is shown and not the arrow.
+                let gap = max(offset, 0) + shift
+                let part = refreshing ? 1 : min(max(offset, 0) / threshold, 1)
+                SpinningRefreshIcon(spinning: refreshing)
+                    .rotationEffect(.degrees(refreshing ? 0 : part * 360))
+                    .opacity(offset + shift > 0 ? part : 0)
+                    .offset(y: (min(gap, room) - RefreshIcon.side) / 2)
+                    .allowsHitTesting(false)
             }
         } else {
             ScrollView {

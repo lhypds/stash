@@ -746,8 +746,32 @@ app.patch("/api/users/:username/items/:store/:itemId", requireOwner, async (req,
   // the item is listed while settings.hideNsfw is on (see GET .../stash).
   if (typeof nsfw === "boolean") record.nsfw = nsfw;
   record.nsfw = isNsfwItem(record);
-  await writeJson(jsonFile, record);
-  res.json({ item: withIconUrl(username, record) });
+
+  // The category picked in the detail view: the item moves to that store's
+  // shelf, directory and all, and reads as that shelf's item from then on (as
+  // "stash as" files a new one). A note stays a note, and nothing else becomes
+  // one: an authored store is only written through its own endpoint.
+  const toStore = req.body?.store === undefined ? store : String(req.body.store);
+  if (toStore === store) {
+    await writeJson(jsonFile, record);
+    return res.json({ item: withIconUrl(username, record) });
+  }
+  if (!STORES[toStore] || STORES[toStore].type === "write" || STORES[store].type === "write") {
+    return res.status(400).json({ error: "invalid store" });
+  }
+  const destDir = itemDir(username, toStore, itemId);
+  if (await readJson(path.join(destDir, "item.json"), null)) return res.status(409).json({ error: "already stashed" });
+  await fs.mkdir(storeDir(username, toStore), { recursive: true });
+  await fs.rm(destDir, { recursive: true, force: true });
+  await fs.rename(itemDir(username, store, itemId), destDir);
+  const moved = { ...record, store: toStore, kind: STORES[toStore].kind };
+  await writeJson(path.join(destDir, "item.json"), moved);
+  // A shelf whose items carry a screenshot takes one of an item that arrives
+  // without: a capture still under way was writing into the old directory.
+  if (SHOT_STORES.has(toStore) && moved.url && !moved.screenshotFile && !moved.screenshotFailed) {
+    captureInBackground(username, toStore, itemId, moved.url);
+  }
+  res.json({ item: withIconUrl(username, moved) });
 });
 
 // Re-runs analysis on the item's own stored URL and overwrites its metadata

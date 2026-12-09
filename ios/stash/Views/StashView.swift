@@ -218,23 +218,30 @@ struct StashView: View {
                 .padding(.vertical, Compact.gap)
             }
         } else {
-            List {
-                if let error = model.loadError {
-                    Text(error).foregroundStyle(.red).font(Compact.small)
-                }
-                if shown.isEmpty { noMatch }
-                Section {
-                    ForEach(shown) { item in
-                        row(item)
+            // The rows in the same scroll view the cards are in, and not a
+            // List, so that pulled down — as far as the cards are — they are
+            // asked for again in just the same way: one white box, a line
+            // between each two rows.
+            PullToRefresh(distance: { StashGrid.side(in: $0) * 2 / 3 }, action: { await model.load() }) {
+                VStack(alignment: .leading, spacing: Compact.gap) {
+                    if let error = model.loadError {
+                        Text(error).foregroundStyle(.red).font(Compact.small)
                     }
+                    if shown.isEmpty { noMatch }
+                    LazyVStack(spacing: 0) {
+                        ForEach(shown) { item in
+                            row(item)
+                            if item.id != shown.last?.id {
+                                // From under the name, as a list's lines are.
+                                Divider().padding(.leading, Compact.inset + 32 + 10)
+                            }
+                        }
+                    }
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: Compact.corner))
                 }
+                .padding(.horizontal, Compact.margin)
+                .padding(.vertical, Compact.gap)
             }
-            .listStyle(.insetGrouped)
-            .environment(\.defaultMinListRowHeight, Compact.row)
-            .contentMargins(.horizontal, Compact.margin, for: .scrollContent)
-            .contentMargins(.top, Compact.gap, for: .scrollContent)
-            .listSectionSpacing(Compact.gap)
-            .stashBackground()
         }
     }
 
@@ -246,7 +253,7 @@ struct StashView: View {
 
     /// One item: its picture, its name, and under it its kind and whose — a
     /// note's words instead, for a note. Pressed, its page opens (a note, here);
-    /// held, its detail box.
+    /// held, its detail box, where it can be deleted.
     private func row(_ item: StashItem) -> some View {
         HStack(spacing: 10) {
             Thumb(url: model.resolve(item.iconUrl), kind: item.kind, side: 32)
@@ -261,12 +268,9 @@ struct StashView: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
+        .padding(.horizontal, Compact.inset)
         .foregroundStyle(.black)
-        .listRowInsets(EdgeInsets(top: 0, leading: Compact.inset, bottom: 0, trailing: Compact.inset))
         .pressable(onTap: { open(item) }, onHold: { detailID = item.id })
-        .swipeActions {
-            Button("Delete", role: .destructive) { deleting = item }
-        }
     }
 
     /// One item as a card of the grid. Pressed, its page opens; held, its

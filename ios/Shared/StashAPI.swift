@@ -366,10 +366,19 @@ final class StashAPI {
 
     private struct ItemReply: Decodable { let item: StashItem }
 
-    /// Saves what can be changed of an item: its note, and whether it is nsfw.
-    func update(_ item: StashItem, note: String, nsfw: Bool) async throws -> StashItem {
-        let data = try await authed("PATCH", try userPath("/items/\(item.store)/\(item.itemId)"), json: ["note": note, "nsfw": nsfw])
-        return try JSONDecoder().decode(ItemReply.self, from: data).item
+    /// Saves what can be changed of an item: its note, whether it is nsfw,
+    /// and the shelf it is filed on — where `store` is another than its own,
+    /// the server moves it there, and it comes back as that shelf's item.
+    /// One already on that shelf throws ALREADY_STASHED.
+    func update(_ item: StashItem, note: String, nsfw: Bool, store: String) async throws -> StashItem {
+        var body: [String: Any] = ["note": note, "nsfw": nsfw]
+        if store != item.store { body["store"] = store }
+        do {
+            let data = try await authed("PATCH", try userPath("/items/\(item.store)/\(item.itemId)"), json: body)
+            return try JSONDecoder().decode(ItemReply.self, from: data).item
+        } catch let error as APIError where error.status == 409 {
+            throw APIError(status: 409, code: "ALREADY_STASHED", message: String(localized: "Already in your stash."))
+        }
     }
 
     /// Reads the item's link again, for whatever has changed there since.
@@ -389,8 +398,8 @@ final class StashAPI {
 
 /// The shelves a link can be filed on — the server's STORES, less notes,
 /// which are written rather than read from a link — each with what one item
-/// on it is called, in the order the website lists them. The card's category
-/// menu offers these.
+/// on it is called, in the order the website lists them. The category menus
+/// — the card's, and an item's own — offer these.
 let stashStores: [(store: String, kind: String)] = [
     ("pages", "page"), ("posts", "post"), ("publishers", "publisher"), ("videos", "video"),
     ("channels", "channel"), ("chats", "chat"), ("repositories", "repository"),

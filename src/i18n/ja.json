@@ -77,6 +77,7 @@
     "invalidSafeIPs": "Safe IP には IP アドレスまたは CIDR 範囲を指定してください",
     "stash": "ストック",
     "stashed": "ストック済み",
+    "category": "カテゴリ",
     "stashAs": "ストック先を選択",
     "stashAsDefault": "デフォルト",
     "stashAsHint": "ストック（⌥+クリックでタイプを選択）",

@@ -91,9 +91,13 @@ final class StashModel {
         items.removeAll { $0.id == item.id }
     }
 
-    func update(_ item: StashItem, note: String, nsfw: Bool) async throws {
+    /// Saves an item's note, flag and category. Moved to another category it
+    /// is another item to the list (its id is its shelf and its name there),
+    /// so it takes the place of the one it was.
+    func update(_ item: StashItem, note: String, nsfw: Bool, store: String) async throws {
         guard let api else { return }
-        replace(try await api.update(item, note: note, nsfw: nsfw))
+        let updated = try await api.update(item, note: note, nsfw: nsfw, store: store)
+        if let index = items.firstIndex(where: { $0.id == item.id }) { items[index] = updated }
     }
 
     func refresh(_ item: StashItem) async throws {

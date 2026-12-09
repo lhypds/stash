@@ -42,14 +42,16 @@ closes by itself; one already in the stash says so and adds nothing.
 What is taken from what was shared, in order: a web link; else words — the
 first link in them, or the words as a note; else a picture, as a note with it.
 
-**The app.** The stash, newest first. A row opens its page; swiping it, or
-holding it, deletes it (asked first) — holding also shares or copies its link.
+**The app.** The stash, newest first. A row or a card, pressed, opens its
+page; held, its detail box: the note, the **Category** it is filed under
+(changed there, it moves to that shelf — anything but a note, which stays
+one), sharing or copying its link, and deleting it (asked first).
 The bar: the clipboard stashes what was copied, through the same card; the
 person shows whose account it is, opens settings.json to edit as text (the
 same file the website's settings box edits; a new password in it is kept for
 the quiet sign-in too) and signs out; the arrow asks for the stash
-again (as does coming back to the app, and pulling the cards down a
-little — two thirds of a card is enough).
+again (as does coming back to the app, and pulling the cards or the
+list down a little — two thirds of a card is enough).
 
 
 The session

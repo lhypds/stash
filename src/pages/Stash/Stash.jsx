@@ -450,11 +450,14 @@ export default function Stash() {
     try {
       const { item: updated } = await api.updateItem(username, item.store, item.itemId, patch);
       track("save_item", { store: item.store });
-      setItems((prev) => prev.map((a) => (itemKey(a) === itemKey(updated) ? updated : a)));
-      setDetail((current) => (keepOpen && current && itemKey(current) === itemKey(updated) ? updated : null));
+      // By the key it had: a change of category gives it another (see the
+      // category picker in ItemDetailModal).
+      setItems((prev) => prev.map((a) => (itemKey(a) === itemKey(item) ? updated : a)));
+      setDetail((current) => (keepOpen && current && itemKey(current) === itemKey(item) ? updated : null));
       showToast(t("app.toastSaved"));
-    } catch {
-      showToast(t("app.toastError"));
+    } catch (err) {
+      // 409: the category it was moved to already holds this item.
+      showToast(err.status === 409 ? t("app.toastAlready") : t("app.toastError"));
     }
   }
 

@@ -309,3 +309,23 @@
 .deleteBtn:disabled {
   opacity: 0.35;
 }
+
+/* The category the item is filed under: its label, and the picker beside it. */
+.categoryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.categorySelect {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}

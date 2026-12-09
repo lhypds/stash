@@ -77,6 +77,7 @@
     "invalidSafeIPs": "Safe IP 只能填写 IP 地址或 CIDR 网段",
     "stash": "收下",
     "stashed": "已收藏",
+    "category": "类别",
     "stashAs": "收下到",
     "stashAsDefault": "默认",
     "stashAsHint": "收下（按住 Option 点击可选择类型）",
