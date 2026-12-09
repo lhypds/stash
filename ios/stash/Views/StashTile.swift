@@ -9,6 +9,12 @@ enum StashGrid {
     static let gap: CGFloat = 8
     /// Three across, always: however wide the phone, not as many as will fit.
     static let columns = Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: 3)
+
+    /// A card's side — it is square — on a screen this wide: what is left
+    /// after the margins and the two gaps, in three.
+    static func side(in width: CGFloat) -> CGFloat {
+        (width - 2 * Compact.margin - 2 * gap) / 3
+    }
 }
 
 /// One stashed thing as a card: its picture filling a square, and its name

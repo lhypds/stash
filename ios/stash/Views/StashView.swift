@@ -201,7 +201,8 @@ struct StashView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else if showsCards {
-            ScrollView {
+            // Pulled down two thirds of a card, the grid is asked for again.
+            PullToRefresh(distance: { StashGrid.side(in: $0) * 2 / 3 }, action: { await model.load() }) {
                 VStack(alignment: .leading, spacing: Compact.gap) {
                     if let error = model.loadError {
                         Text(error).foregroundStyle(.red).font(Compact.small)
@@ -215,9 +216,7 @@ struct StashView: View {
                 }
                 .padding(.horizontal, Compact.margin)
                 .padding(.vertical, Compact.gap)
-                .smallRefreshControl()
             }
-            .refreshable { await model.load() }
         } else {
             List {
                 if let error = model.loadError {

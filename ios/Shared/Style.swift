@@ -445,9 +445,29 @@ private struct RefreshArrow: Shape {
     }
 }
 
+/// The arrow going round, while `spinning`; still, and upright, otherwise.
+struct SpinningRefreshIcon: View {
+    let spinning: Bool
+
+    var body: some View {
+        TimelineView(.animation(paused: !spinning)) { timeline in
+            let part = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.8) / 0.8
+            RefreshIcon()
+                .rotationEffect(.degrees(spinning ? part * 360 : 0))
+        }
+    }
+}
+
+/// Asks for what is on screen again, and says so for half a second at
+/// least: an answer that comes at once would otherwise show nothing.
+private func askAgain(_ action: () async -> Void) async {
+    async let shortest: Void? = try? Task.sleep(for: .milliseconds(500))
+    await action()
+    _ = await shortest
+}
+
 /// The arrow as a button: pressed, what is on screen is asked for again, and
-/// the arrow goes round until the answer has come — for half a second at
-/// least, an answer that comes at once otherwise showing nothing.
+/// the arrow goes round until the answer has come.
 struct RefreshButton: View {
     var scale: CGFloat = 1
     let action: () async -> Void
@@ -459,19 +479,86 @@ struct RefreshButton: View {
             guard !refreshing else { return }
             refreshing = true
             Task {
-                async let shortest: Void? = try? Task.sleep(for: .milliseconds(500))
-                await action()
-                _ = await shortest
+                await askAgain(action)
                 refreshing = false
             }
         } label: {
-            TimelineView(.animation(paused: !refreshing)) { timeline in
-                let part = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.8) / 0.8
-                RefreshIcon()
-                    .rotationEffect(.degrees(refreshing ? part * 360 : 0))
-            }
-            .scaleEffect(scale)
+            SpinningRefreshIcon(spinning: refreshing)
+                .scaleEffect(scale)
         }
         .accessibilityLabel("Refresh")
+    }
+}
+
+/// A scroll view that asks for what it shows again when pulled down — after
+/// a short pull, `distance` points for how wide it is (the stash pulls two
+/// thirds of a card), not the long one the system's control wants. While
+/// the pull is on, the arrow is in the gap, turning and darkening with it;
+/// let go past the distance, it goes round at the top of what is shown, as
+/// the bar's does, until the answer has come. On iOS 17, which cannot say
+/// when a pull is let go, the system's control, made small, does it.
+struct PullToRefresh<Content: View>: View {
+    let distance: (_ width: CGFloat) -> CGFloat
+    let action: () async -> Void
+    @ViewBuilder let content: Content
+
+    /// How far down the content is pulled past its top, while it is.
+    @State private var pull: CGFloat = 0
+    /// How far it has to be, for this width.
+    @State private var threshold: CGFloat = 80
+    @State private var refreshing = false
+
+    private struct Pulled: Equatable {
+        var pull: CGFloat
+        var width: CGFloat
+    }
+
+    var body: some View {
+        if #available(iOS 18, *) {
+            ScrollView {
+                VStack(spacing: 0) {
+                    if refreshing {
+                        SpinningRefreshIcon(spinning: true)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: RefreshIcon.side + Compact.gap * 2)
+                    }
+                    content
+                }
+            }
+            .onScrollGeometryChange(for: Pulled.self) { geometry in
+                Pulled(pull: max(-(geometry.contentOffset.y + geometry.contentInsets.top), 0),
+                       width: geometry.containerSize.width)
+            } action: { _, new in
+                pull = new.pull
+                threshold = distance(new.width)
+            }
+            // The finger has let go: the pull it let go at is the one that
+            // counts, not how far it went.
+            .onScrollPhaseChange { old, new in
+                guard old == .interacting || old == .tracking,
+                      new != .interacting, new != .tracking,
+                      !refreshing, pull >= threshold else { return }
+                refreshing = true
+                Task {
+                    await askAgain(action)
+                    withAnimation(.easeOut(duration: 0.2)) { refreshing = false }
+                }
+            }
+            .overlay(alignment: .top) {
+                if pull > 0, !refreshing {
+                    let part = min(pull / threshold, 1)
+                    RefreshIcon()
+                        .rotationEffect(.degrees(part * 360))
+                        .opacity(part)
+                        .offset(y: (pull - RefreshIcon.side) / 2)
+                        .allowsHitTesting(false)
+                }
+            }
+        } else {
+            ScrollView {
+                content.smallRefreshControl()
+            }
+            .refreshable { await action() }
+        }
     }
 }
