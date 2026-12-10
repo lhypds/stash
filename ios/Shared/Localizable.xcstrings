@@ -385,6 +385,22 @@
         }
       }
     },
+    "Hide keyboard": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボードを閉じる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起键盘"
+          }
+        }
+      }
+    },
     "In any app — Safari, YouTube, X, the App Store — press Share and choose stash. Not in the row? Press More at its end and turn stash on. Or copy a link and press the clipboard above.": {
       "localizations": {
         "ja": {

@@ -105,6 +105,7 @@ private struct ShareRoot: View {
         .background(Stash.background.ignoresSafeArea())
         .foregroundStyle(.black)
         .stashLook()
+        .keyboardBar()
         .task {
             let shared = await load()
             if let api = StashAPI(session: Keychain.load()) {
