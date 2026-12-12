@@ -14,7 +14,7 @@ link in them become a note; so does a picture.
     ios/StashShare/                the share extension: what another app shared, read into the card
     ios/Shared/                    in both: StashAPI (the website's HTTP API), Session (the keychain),
                                    StashCard (reading a link, the note, stashing), Style (the look),
-                                   KeyboardBar (the tick over the keyboard that puts it away)
+                                   KeyboardBar (the button over the keyboard that puts it away)
     ios/Shared/Localizable.xcstrings   English, Chinese, Japanese
     ios/setup.sh               once: point the Mac at Xcode and finish its setup
     ios/build.sh               build it: for the simulator, or `./build.sh device` for an iPhone

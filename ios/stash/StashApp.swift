@@ -9,8 +9,6 @@ struct StashApp: App {
         // No bar down the side of anything that scrolls up and down — the
         // fields of several lines too, which are the system's own text views.
         UIScrollView.appearance().showsVerticalScrollIndicator = false
-        // Every keyboard can be put away again.
-        KeyboardBar.install()
     }
 
     var body: some Scene {

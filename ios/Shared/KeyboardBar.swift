@@ -2,12 +2,11 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// A bar over the keyboard, whichever field under this view brings it
-    /// up, with a tick at its right that puts the keyboard away — the
-    /// keyboard itself has nothing for that over a field of several lines,
-    /// where Return only starts a new one. In the app's look rather than
-    /// the system's: on stash's ground, the tick in black. Put on the root
-    /// of a screen once; every field under it has the bar.
+    /// A button over the keyboard, whichever field under this view brings it
+    /// up, at its right, that puts the keyboard away — the keyboard itself
+    /// has nothing for that over a field of several lines, where Return
+    /// only starts a new one. Put on the root of a screen once; every field
+    /// under it has the button.
     func keyboardBar() -> some View {
         background(KeyboardBarInstaller().frame(width: 0, height: 0).allowsHitTesting(false))
     }
@@ -15,7 +14,7 @@ extension View {
 
 /// The keyboard, wherever it is up under a `keyboardBar`.
 enum Keyboard {
-    /// Puts it away: what the bar's tick does, and what a menu does before it
+    /// Puts it away: what the bar's button does, and what a menu does before it
     /// drops, so that it is not behind the keyboard.
     static func hide() {
         KeyboardBar.shown?.responder?.resignFirstResponder()
@@ -56,7 +55,7 @@ private struct KeyboardBarInstaller: UIViewRepresentable {
         }
 
         /// Hangs the bar under the field's keyboard — only a text field or
-        /// view takes one — and remembers the field as what the tick puts away.
+        /// view takes one — and remembers the field as what the button puts away.
         private func attach(to field: UIView) {
             let had: UIView?
             switch field {
@@ -76,43 +75,41 @@ private struct KeyboardBarInstaller: UIViewRepresentable {
     }
 }
 
-/// The bar itself: stash's ground, a hairline over it, the tick at the right.
+/// The bar itself: nothing but a round button at its right, the system's
+/// glass where it has it, standing a little clear of the keys.
 final class KeyboardBar: UIView {
-    static let height: CGFloat = 40
+    /// The button's side.
+    static let side: CGFloat = 40
+    /// From the button down to the keyboard.
+    static let lift: CGFloat = 10
     /// The one over the keyboard now, for `Keyboard.hide`.
     static weak var shown: KeyboardBar?
     /// The field whose keyboard this is over.
     weak var responder: UIResponder?
 
     init() {
-        super.init(frame: CGRect(x: 0, y: 0, width: 320, height: Self.height))
+        let width: CGFloat = 320
+        super.init(frame: CGRect(x: 0, y: 0, width: width, height: Self.side + Self.lift))
         autoresizingMask = .flexibleWidth
-        backgroundColor = UIColor(Stash.background)
+        backgroundColor = .clear
 
-        let line = UIView()
-        line.backgroundColor = UIColor(white: 0.84, alpha: 1)
-        line.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(line)
-
-        let tick = UIButton(type: .system)
-        tick.setImage(UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
-        tick.tintColor = .black
-        tick.accessibilityLabel = String(localized: "Hide keyboard")
-        tick.addTarget(self, action: #selector(done), for: .touchUpInside)
-        tick.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(tick)
-
-        NSLayoutConstraint.activate([
-            line.topAnchor.constraint(equalTo: topAnchor),
-            line.leadingAnchor.constraint(equalTo: leadingAnchor),
-            line.trailingAnchor.constraint(equalTo: trailingAnchor),
-            line.heightAnchor.constraint(equalToConstant: 1 / max(traitCollection.displayScale, 1)),
-            tick.topAnchor.constraint(equalTo: topAnchor),
-            tick.bottomAnchor.constraint(equalTo: bottomAnchor),
-            tick.widthAnchor.constraint(equalToConstant: 48),
-            // Its tick stands where the modal's own icons do, in from the edge.
-            tick.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -(Compact.margin + Compact.inset - 16)),
-        ])
+        var look: UIButton.Configuration
+        if #available(iOS 26.0, *) {
+            look = .glass()
+        } else {
+            look = .gray()
+            look.baseBackgroundColor = .white
+        }
+        look.image = UIImage(systemName: "keyboard.chevron.compact.down")
+        look.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)
+        look.baseForegroundColor = .black
+        look.cornerStyle = .capsule
+        let hide = UIButton(configuration: look)
+        hide.accessibilityLabel = String(localized: "Hide keyboard")
+        hide.addTarget(self, action: #selector(done), for: .touchUpInside)
+        hide.frame = CGRect(x: width - Compact.margin - Self.side, y: 0, width: Self.side, height: Self.side)
+        hide.autoresizingMask = [.flexibleLeftMargin, .flexibleBottomMargin]
+        addSubview(hide)
     }
 
     required init?(coder: NSCoder) { fatalError() }
