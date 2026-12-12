@@ -18,6 +18,7 @@ struct StashApp: App {
             RootView()
                 .environment(model)
                 .stashLook()
+                .keyboardBar()
         }
     }
 }

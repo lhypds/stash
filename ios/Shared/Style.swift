@@ -207,7 +207,12 @@ struct CompactDropdown<Value: Hashable>: View {
     @State private var open = false
 
     var body: some View {
-        Button { open.toggle() } label: {
+        Button {
+            // The keyboard, where it is up, goes first: the menu would drop
+            // behind it otherwise.
+            if !open { Keyboard.hide() }
+            open.toggle()
+        } label: {
             HStack(spacing: 6) {
                 Text(label).foregroundStyle(.secondary)
                 Spacer(minLength: 8)
