@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
+        KeyboardBar.install()
         let root = ShareRoot(
             load: { [weak self] in await self?.shared() },
             close: { [weak self] stashed in self?.finish(stashed) }

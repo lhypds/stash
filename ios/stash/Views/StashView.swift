@@ -181,7 +181,13 @@ struct StashView: View {
     }
 
     @ViewBuilder private var list: some View {
-        if model.items.isEmpty {
+        if model.items.isEmpty && model.loading && model.loadError == nil {
+            // The first time the list is asked for: the wheel in the middle
+            // of the screen — of all of it, the bar and the edges too.
+            RowSpinner()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea()
+        } else if model.items.isEmpty {
             ScrollView {
                 VStack(alignment: .leading, spacing: Compact.gap) {
                     if let error = model.loadError {

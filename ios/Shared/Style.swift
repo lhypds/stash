@@ -596,3 +596,74 @@ struct PullToRefresh<Content: View>: View {
         }
     }
 }
+
+/// The way to put the keyboard away, on every keyboard: an iPhone's has no
+/// key for it, so a bar rides on top of each with one at its right end.
+/// Turned on once — by the app, and by the share sheet — it is given to
+/// whatever field starts being written in, SwiftUI's fields being the
+/// system's own underneath.
+@MainActor
+enum KeyboardBar {
+    private static var observers: [NSObjectProtocol] = []
+
+    static func install() {
+        guard observers.isEmpty else { return }
+        let names = [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification]
+        observers = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { notification in
+                let field = notification.object as? UIResponder
+                MainActor.assumeIsolated { attach(to: field) }
+            }
+        }
+    }
+
+    /// SwiftUI gives its fields an empty bar of its own, for the keyboard
+    /// toolbars nothing here has: that one is replaced, ours is left.
+    private static func attach(to field: UIResponder?) {
+        switch field {
+        case let field as UITextField where !(field.inputAccessoryView is Bar):
+            field.inputAccessoryView = bar(for: field)
+            field.reloadInputViews()
+        case let field as UITextView where !(field.inputAccessoryView is Bar):
+            field.inputAccessoryView = bar(for: field)
+            field.reloadInputViews()
+        default:
+            break
+        }
+    }
+
+    /// What rides on the keyboard: the bar, and under it a gap, so that the
+    /// button stands clear of the keys instead of sitting on them.
+    private final class Bar: UIView {}
+
+    /// From the button down to the keyboard.
+    private static let lift: CGFloat = 10
+
+    private static func bar(for field: UIResponder) -> Bar {
+        var look: UIButton.Configuration
+        if #available(iOS 26.0, *) {
+            look = .glass()
+        } else {
+            look = .gray()
+            look.baseBackgroundColor = .white
+        }
+        look.image = UIImage(systemName: "keyboard.chevron.compact.down")
+        look.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)
+        look.baseForegroundColor = .black
+        look.cornerStyle = .capsule
+        let hide = UIButton(configuration: look, primaryAction: UIAction { [weak field] _ in
+            field?.resignFirstResponder()
+        })
+        hide.accessibilityLabel = String(localized: "Hide keyboard")
+
+        let side: CGFloat = 40
+        let width: CGFloat = 320
+        let bar = Bar(frame: CGRect(x: 0, y: 0, width: width, height: side + lift))
+        bar.backgroundColor = .clear
+        bar.autoresizingMask = .flexibleWidth
+        hide.frame = CGRect(x: width - Compact.margin - side, y: 0, width: side, height: side)
+        hide.autoresizingMask = [.flexibleLeftMargin, .flexibleBottomMargin]
+        bar.addSubview(hide)
+        return bar
+    }
+}
