@@ -126,7 +126,7 @@ final class StashDraft {
 
     /// A picture as the JPEG a note takes: no longer than 2048 pixels a side,
     /// which keeps it well under the server's 8 MB.
-    nonisolated private static func jpeg(of image: UIImage) -> Data? {
+    nonisolated static func jpeg(of image: UIImage) -> Data? {
         let longest = max(image.size.width, image.size.height) * image.scale
         let limit: CGFloat = 2048
         var picture = image

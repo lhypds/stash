@@ -345,8 +345,10 @@ final class StashAPI {
     }
 
     /// Writes a note: its text, and a picture where there is one (JPEG).
-    func note(_ text: String, image: Data?) async throws {
-        var body: [String: Any] = ["text": text, "nsfw": false, "ai": false]
+    /// `nsfw` flags it; `ai` has the server think about it as it is saved
+    /// (as the website's note form's boxes).
+    func note(_ text: String, image: Data?, nsfw: Bool = false, ai: Bool = false) async throws {
+        var body: [String: Any] = ["text": text, "nsfw": nsfw, "ai": ai]
         if let image {
             body["image"] = "data:image/jpeg;base64," + image.base64EncodedString()
             body["imageName"] = "photo.jpg"

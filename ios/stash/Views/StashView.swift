@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The stash: what is in it, the newest first, under the bar — the
-/// clipboard, which stashes what was copied; the account; and the arrow.
+/// The stash: what is in it, the newest first, under the bar — the find
+/// box; the plus, which writes a note; the clipboard, which stashes what was
+/// copied; the account; and the arrow.
 /// Things mostly arrive from other apps' share sheets; the list is asked for
 /// again whenever the app comes back to the front, so they are there.
 struct StashView: View {
@@ -14,6 +15,8 @@ struct StashView: View {
     @State private var account = false
     /// Whether settings.json is up, being edited.
     @State private var editingSettings = false
+    /// Whether a new note is being written, in its box over the list.
+    @State private var writingNote = false
     @State private var nothingToPaste = false
     /// The item a long press asked to delete.
     @State private var deleting: StashItem?
@@ -57,6 +60,12 @@ struct StashView: View {
                         BarIcon(name: "magnifyingglass", scale: 0.9)
                     }
                     .accessibilityLabel(finding ? "Close find" : "Find")
+                    // Beside the magnifier, as the website's + is beside its
+                    // search box: a note written here, not read from a link.
+                    Button { writingNote = true } label: {
+                        BarIcon(name: "plus", scale: 0.9)
+                    }
+                    .accessibilityLabel("Add note")
                     // Cards or a list: the icon is what pressing it turns to.
                     Button { showsCards.toggle() } label: {
                         BarIcon(name: showsCards ? "list.bullet" : "square.grid.2x2", scale: 0.9)
@@ -100,6 +109,11 @@ struct StashView: View {
                     SettingsModal(onClose: { editingSettings = false })
                 }
             }
+            .overlay {
+                if writingNote {
+                    NoteModal(onClose: { writingNote = false })
+                }
+            }
             .compactDialog(
                 isPresented: $account,
                 title: Text(verbatim: model.username ?? ""),
@@ -139,6 +153,7 @@ struct StashView: View {
                 if !model.isSignedIn {
                     draft = nil
                     editingSettings = false
+                    writingNote = false
                 }
             }
     }
@@ -197,7 +212,7 @@ struct StashView: View {
                         HStack { RowSpinner(); Spacer() }
                     } else if model.isSignedIn {
                         Text("Nothing stashed yet.")
-                        Text("In any app — Safari, YouTube, X, the App Store — press Share and choose stash. Not in the row? Press More at its end and turn stash on. Or copy a link and press the clipboard above.")
+                        Text("In any app — Safari, YouTube, X, the App Store — press Share and choose stash. Not in the row? Press More at its end and turn stash on. Or copy a link and press the clipboard above, or press + to write a note.")
                             .font(Compact.small)
                             .foregroundStyle(.secondary)
                     }

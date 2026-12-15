@@ -10,7 +10,8 @@ link in them become a note; so does a picture.
     ios/stash.xcodeproj            open in Xcode 16 or later; runs on iOS 17 or later
     ios/stash/StashApp.swift       the app: the stash, with the sign-in box over it until somebody is signed in
     ios/stash/StashModel.swift     who is signed in, and their stash
-    ios/stash/Views/               SignInView (name, then password, like the website), StashView (the list and its bar)
+    ios/stash/Views/               SignInView (name, then password, like the website), StashView (the list and its bar),
+                                   NoteModal (a new note), ItemModal (an item's detail box), SettingsModal (settings.json)
     ios/StashShare/                the share extension: what another app shared, read into the card
     ios/Shared/                    in both: StashAPI (the website's HTTP API), Session (the keychain),
                                    StashCard (reading a link, the note, stashing), Style (the look),
@@ -47,8 +48,10 @@ first link in them, or the words as a note; else a picture, as a note with it.
 page; held, its detail box: the note, the **Category** it is filed under
 (changed there, it moves to that shelf — anything but a note, which stays
 one), sharing or copying its link, and deleting it (asked first).
-The bar: the clipboard stashes what was copied, through the same card; the
-person shows whose account it is, opens settings.json to edit as text (the
+The bar: the plus writes a note, as the website's does — the words, whose
+first line names it, a picture from the photo library to go with them or on
+its own, the nsfw flag and the AI box; the clipboard stashes what was copied,
+through the same card; the person shows whose account it is, opens settings.json to edit as text (the
 same file the website's settings box edits; a new password in it is kept for
 the quiet sign-in too) and signs out; the arrow asks for the stash
 again (as does coming back to the app, and pulling the cards or the

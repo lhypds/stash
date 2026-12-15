@@ -187,6 +187,20 @@ struct BlackButton: View {
     }
 }
 
+/// A box that is ticked or not, with its word after it: the nsfw flag, and
+/// the note form's AI box.
+struct CheckToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: configuration.isOn ? "checkmark.square" : "square")
+                configuration.label
+            }
+        }
+        .buttonStyle(StillButtonStyle())
+    }
+}
+
 /// A choice among a few, in the app's look rather than the system's menu: a
 /// white row saying what the choice is about and what is chosen, with a
 /// chevron at its end. Pressed, the choices drop down under it in a white

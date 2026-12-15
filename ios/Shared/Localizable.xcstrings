@@ -17,6 +17,22 @@
         }
       }
     },
+    "+ Image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ 画像"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ 图片"
+          }
+        }
+      }
+    },
     "A password is 4 to 64 characters.": {
       "localizations": {
         "ja": {
@@ -98,6 +114,22 @@
       }
     },
     "Add a note": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモを追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加笔记"
+          }
+        }
+      }
+    },
+    "Add note": {
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -321,6 +353,22 @@
         }
       }
     },
+    "Couldn't load the picture.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像を読み込めませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取图片。"
+          }
+        }
+      }
+    },
     "Create account": {
       "localizations": {
         "ja": {
@@ -401,18 +449,18 @@
         }
       }
     },
-    "In any app — Safari, YouTube, X, the App Store — press Share and choose stash. Not in the row? Press More at its end and turn stash on. Or copy a link and press the clipboard above.": {
+    "In any app — Safari, YouTube, X, the App Store — press Share and choose stash. Not in the row? Press More at its end and turn stash on. Or copy a link and press the clipboard above, or press + to write a note.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "どのアプリでも（Safari、YouTube、X、App Store など）共有を押して stash を選びます。並びにないときは、最後の「その他」で stash をオンにしてください。リンクをコピーして上のクリップボードを押しても保存できます。"
+            "value": "どのアプリでも（Safari、YouTube、X、App Store など）共有を押して stash を選びます。並びにないときは、最後の「その他」で stash をオンにしてください。リンクをコピーして上のクリップボードを押すか、+ を押してメモを書いても保存できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在任何应用里——Safari、YouTube、X、App Store——点“分享”并选择 stash。列表里没有？点最后的“更多”打开 stash。也可以复制链接后点上方的剪贴板。"
+            "value": "在任何应用里——Safari、YouTube、X、App Store——点“分享”并选择 stash。列表里没有？点最后的“更多”打开 stash。也可以复制链接后点上方的剪贴板，或点 + 写一条笔记。"
           }
         }
       }
@@ -445,6 +493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "JSON 格式无效"
+          }
+        }
+      }
+    },
+    "New note": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいメモ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建笔记"
           }
         }
       }
@@ -637,6 +701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "刷新"
+          }
+        }
+      }
+    },
+    "Remove image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除图片"
           }
         }
       }

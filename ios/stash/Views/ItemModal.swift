@@ -447,19 +447,6 @@ private struct CommandRow: View {
     }
 }
 
-/// A box that is ticked or not, for the nsfw flag.
-private struct CheckToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 4) {
-                Image(systemName: configuration.isOn ? "checkmark.square" : "square")
-                configuration.label
-            }
-        }
-        .buttonStyle(StillButtonStyle())
-    }
-}
-
 /// A YouTube player, in a page of its own sent as from the stash server: the
 /// player refuses a page that says it is from nowhere.
 private struct VideoEmbed: UIViewRepresentable {
