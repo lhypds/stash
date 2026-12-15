@@ -392,12 +392,12 @@ private struct CompactDialog: ViewModifier {
                         Button {
                             isPresented = false
                         } label: {
+                            // As tall as the buttons above it, though only
+                            // a word: the way out is as easy to press.
                             Text("Cancel")
                                 .font(Compact.small)
                                 .foregroundStyle(.secondary)
-                                .padding(.horizontal, Compact.inset)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
+                                .compactRow()
                         }
                     }
                     .buttonStyle(StillButtonStyle())
