@@ -63,18 +63,18 @@ struct StashView: View {
                     // Beside the magnifier, as the website's + is beside its
                     // search box: a note written here, not read from a link.
                     Button { writingNote = true } label: {
-                        BarIcon(name: "plus", scale: 0.9)
+                        BarIcon(name: "plus", scale: 0.75)
                     }
                     .accessibilityLabel("Add note")
+                    Button(action: paste) {
+                        BarIcon(name: "doc.on.clipboard")
+                    }
+                    .accessibilityLabel("Stash what was copied")
                     // Cards or a list: the icon is what pressing it turns to.
                     Button { showsCards.toggle() } label: {
                         BarIcon(name: showsCards ? "list.bullet" : "square.grid.2x2", scale: 0.9)
                     }
                     .accessibilityLabel(showsCards ? "Show as a list" : "Show as cards")
-                    Button(action: paste) {
-                        BarIcon(name: "doc.on.clipboard")
-                    }
-                    .accessibilityLabel("Stash what was copied")
                     Button { account = true } label: {
                         BarIcon(name: "person", scale: 0.9)
                     }

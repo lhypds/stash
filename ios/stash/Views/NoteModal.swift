@@ -34,14 +34,14 @@ struct NoteModal: View {
                     header
                     ScrollView {
                         form
-                            .padding(.horizontal, Compact.inset)
+                            .padding(.horizontal, 4)
                             .padding(.bottom, 4)
                     }
                     .frame(maxHeight: screen.size.height * 0.6)
                     .fixedSize(horizontal: false, vertical: true)
                     footer
                 }
-                .padding(Compact.margin)
+                .padding(8)
                 .frame(maxWidth: min(screen.size.width - 2 * Compact.margin, 440))
                 .background(Stash.background, in: RoundedRectangle(cornerRadius: Compact.corner + 4))
                 .compositingGroup()
@@ -67,7 +67,7 @@ struct NoteModal: View {
         }
         .buttonStyle(StillButtonStyle())
         .disabled(saving)
-        .padding(.horizontal, Compact.inset)
+        .padding(.horizontal, 4)
     }
 
     private var form: some View {
@@ -155,7 +155,7 @@ struct NoteModal: View {
             .font(Compact.small)
             .buttonStyle(StillButtonStyle())
         }
-        .padding(.horizontal, Compact.inset)
+        .padding(.horizontal, 4)
     }
 
     // MARK: - doing
