@@ -223,6 +223,50 @@ async function fetchTweetSyndication(url) {
   }
 }
 
+// X started answering the syndication endpoint above with 403 for every
+// tweet, and x.com itself serves a logged-out scraper a bare shell with no
+// og:* tags (for posts and profiles alike). FxTwitter's public API still
+// returns the full tweet: text with t.co links already expanded and the
+// trailing media link dropped, the author's profile, and the media itself.
+async function fetchTweetFx(url) {
+  const id = new URL(url).pathname.match(/\/status\/(\d+)/)?.[1];
+  if (!id) return null;
+  try {
+    const r = await fetch(`https://api.fxtwitter.com/status/${id}`, {
+      headers: { "User-Agent": UA },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw new Error(`fetch ${r.status}`);
+    const tweet = (await r.json())?.tweet;
+    if (!tweet) throw new Error("no tweet");
+    const media = tweet.media?.all?.[0];
+    const mp4s = (tweet.media?.videos?.[0]?.formats || []).filter((f) => f.container === "mp4");
+    const video = mp4s.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]?.url || null;
+    const author = tweet.author || {};
+    const handle = typeof author.screen_name === "string" ? author.screen_name : null;
+    return {
+      text: typeof tweet.text === "string" ? tweet.text.trim() || null : null,
+      byline: typeof author.name === "string" ? author.name : null,
+      video,
+      icon: media ? (media.type === "photo" ? media.url : media.thumbnail_url) || null : null,
+      handle,
+      publisher: handle
+        ? {
+            kind: "publisher",
+            name: author.name || handle,
+            byline: "X",
+            icon: author.avatar_url || null,
+            url: `https://x.com/${handle}`,
+            preview: author.description ? truncate(author.description, PREVIEW_LENGTH) : null,
+          }
+        : null,
+    };
+  } catch (err) {
+    console.error("tweet fxtwitter failed:", err.message);
+    return null;
+  }
+}
+
 // Instagram's public embed page — the one third-party sites use to embed a
 // post — still carries the real caption, cover image, owner, and (for
 // reels/videos) a direct mp4 URL in a `contextJSON` script variable, even
@@ -343,13 +387,16 @@ export async function analyzePost(url, store) {
   let video = null;
   let icon = null;
   let handle = null;
+  let knownPublisher = null;
   if (platform?.syndication) {
-    const tweet = await fetchTweetSyndication(url);
+    const tweet = (await fetchTweetSyndication(url)) || (await fetchTweetFx(url));
     if (tweet) {
       text = tweet.text;
       byline = tweet.byline;
       video = tweet.video;
+      icon = tweet.icon || null;
       handle = tweet.handle;
+      knownPublisher = tweet.publisher || null;
     }
   }
   if (platform?.embed) {
@@ -442,7 +489,7 @@ export async function analyzePost(url, store) {
   // as its own fully-formed, independently stashable Publisher item.
   if (handle && (platform?.label === "X" || platform?.label === "Instagram")) {
     const profileUrl = platform.label === "X" ? `https://x.com/${handle}` : `https://www.instagram.com/${handle}/`;
-    const publisher = await analyzePublisher(profileUrl, platform, host).catch(() => null);
+    const publisher = await analyzePublisher(profileUrl, platform, host).catch(() => knownPublisher);
     if (publisher) post.related = publisher;
   }
   return post;
