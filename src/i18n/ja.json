@@ -103,6 +103,7 @@
     "invalidImage": "このファイルは使用できる画像ではありません。",
     "invalidFile": "追加できるのは画像とテキストファイルのみです。",
     "imageTooLarge": "画像が大きすぎます（最大 {{max}} MB）。",
+    "tooManyImages": "ノートに添付できる画像は {{max}} 枚までです。",
     "textTooLarge": "テキストファイルが大きすぎます（最大 {{max}} MB）。",
     "image": "画像",
     "imageOpen": "画像を開く",

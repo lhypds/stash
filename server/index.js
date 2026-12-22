@@ -22,6 +22,8 @@ import {
   backfillSkillMeta,
   noteTitle,
   saveNoteImage,
+  noteImages,
+  MAX_NOTE_IMAGES,
 } from "./stores.js";
 import {
   ensureSettings,
@@ -119,6 +121,11 @@ function withNsfwFlag(result) {
   return flagged.related ? { ...flagged, related: withNsfwFlag(flagged.related) } : flagged;
 }
 
+// A note's image files in the order they were attached. `imageFiles` is written
+// by notes that can hold several; an older one has only its iconFile.
+const noteImageFiles = (record) =>
+  Array.isArray(record.imageFiles) && record.imageFiles.length ? record.imageFiles : record.iconFile ? [record.iconFile] : [];
+
 function withIconUrl(username, record) {
   const base = `/data/users/${encodeURIComponent(username)}/stores/${record.store}/${record.itemId}`;
   return {
@@ -130,6 +137,9 @@ function withIconUrl(username, record) {
     // which can hold spaces or non-ASCII; every other store's is generated and
     // encodes to itself.
     iconUrl: record.iconFile ? `${base}/${encodeURIComponent(record.iconFile)}` : null,
+    // Every image a note carries, the first of them being its iconFile. Only
+    // notes have this; one written before notes took several has just the one.
+    ...(record.kind === "note" && { imageUrls: noteImageFiles(record).map((f) => `${base}/${encodeURIComponent(f)}`) }),
     screenshotUrl: record.screenshotFile ? `${base}/${encodeURIComponent(record.screenshotFile)}` : null,
   };
 }
@@ -199,18 +209,20 @@ function captureInBackground(username, store, itemId, url) {
 
 // Adds an AI title and comment to a note record; the AI title becomes its name.
 async function withNoteAI(username, record) {
-  const imagePath = record.iconFile && path.join(itemDir(username, record.store, record.itemId), record.iconFile);
-  const ai = await generateNoteAI({ text: record.note, imagePath });
+  const dir = itemDir(username, record.store, record.itemId);
+  const imagePaths = noteImageFiles(record).map((f) => path.join(dir, f));
+  const ai = await generateNoteAI({ text: record.note, imagePaths });
   return { ...record, ai, name: ai.title || record.name };
 }
 
 /* ---------- app ---------- */
 
 const app = express();
-// A written note can carry an inlined image (a data: URL, since there's no
-// multipart parser here), so its own route gets a much larger body limit.
+// A written note can carry inlined images (data: URLs, since there's no
+// multipart parser here), so its own route gets a much larger body limit:
+// room for MAX_NOTE_IMAGES of them at full size, base64 adding a third each.
 // Registered first: the general parser below skips a body already parsed.
-app.use("/api/users/:username/notes", express.json({ limit: "12mb" }), (err, req, res, next) => {
+app.use("/api/users/:username/notes", express.json({ limit: "100mb" }), (err, req, res, next) => {
   // Keep a rejected body an API-shaped error rather than express's HTML page,
   // so the client can tell the user what actually went wrong.
   if (err?.type === "entity.too.large") return res.status(413).json({ error: "image too large", code: "IMAGE_TOO_LARGE" });
@@ -622,7 +634,8 @@ app.post("/api/users/:username/items", requireOwner, async (req, res) => {
 app.post("/api/users/:username/notes", requireOwner, async (req, res) => {
   const { username } = req.params;
   const text = typeof req.body?.text === "string" ? req.body.text : "";
-  const hasImage = typeof req.body?.image === "string" && req.body.image !== "";
+  const images = noteImages(req.body);
+  const hasImage = images.length > 0;
   // The NS box in the note modal, honored the same way as on an analyzed item
   // (see POST .../items): anything but a literal true is unflagged.
   const nsfw = req.body?.nsfw === true;
@@ -631,6 +644,7 @@ app.post("/api/users/:username/notes", requireOwner, async (req, res) => {
   // with neither text nor image is nothing at all.
   const name = noteTitle(text);
   if (!name && !hasImage) return res.status(400).json({ error: "note is empty", code: "NOTE_EMPTY" });
+  if (images.length > MAX_NOTE_IMAGES) return res.status(400).json({ error: "too many images", code: "TOO_MANY_IMAGES" });
 
   const store = "notes";
   const itemId = crypto.randomBytes(8).toString("hex");
@@ -638,11 +652,21 @@ app.post("/api/users/:username/notes", requireOwner, async (req, res) => {
   await fs.mkdir(dir, { recursive: true });
   await ensureSettings(username);
 
-  const iconFile = hasImage ? await saveNoteImage(dir, req.body.image, req.body.imageName) : null;
-  if (hasImage && !iconFile) {
-    await fs.rm(dir, { recursive: true, force: true });
-    return res.status(400).json({ error: "invalid image", code: "INVALID_IMAGE" });
+  // One at a time, in the order attached: each name has to steer clear of the
+  // ones before it, and re-encoding several large images at once is a lot of
+  // memory. Any one that won't decode refuses the whole note, rather than
+  // saving it short of an image the writer thinks is in it.
+  const imageFiles = [];
+  for (const image of images) {
+    const file = await saveNoteImage(dir, image.data, image.name, imageFiles);
+    if (!file) {
+      await fs.rm(dir, { recursive: true, force: true });
+      return res.status(400).json({ error: "invalid image", code: "INVALID_IMAGE" });
+    }
+    imageFiles.push(file);
   }
+  // The first image is the note's picture wherever an item shows just one.
+  const iconFile = imageFiles[0] || null;
 
   const record = {
     store,
@@ -652,6 +676,7 @@ app.post("/api/users/:username/notes", requireOwner, async (req, res) => {
     byline: `@${username}`,
     url: "",
     iconFile,
+    imageFiles,
     preview: null,
     installCommand: null,
     video: null,

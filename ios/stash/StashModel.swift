@@ -122,12 +122,12 @@ final class StashModel {
         if let index = items.firstIndex(where: { $0.id == updated.id }) { items[index] = updated }
     }
 
-    /// Writes a note — its words, a picture where there is one (JPEG), the
-    /// flag and whether the AI thinks about it — then asks for the stash
+    /// Writes a note — its words, its pictures where there are any (JPEG),
+    /// the flag and whether the AI thinks about it — then asks for the stash
     /// again, so that it is in the list.
-    func note(_ text: String, image: Data?, nsfw: Bool, ai: Bool) async throws {
+    func note(_ text: String, images: [Data], nsfw: Bool, ai: Bool) async throws {
         guard let api else { return }
-        try await api.note(text, image: image, nsfw: nsfw, ai: ai)
+        try await api.note(text, images: images, nsfw: nsfw, ai: ai)
         await load()
     }
 

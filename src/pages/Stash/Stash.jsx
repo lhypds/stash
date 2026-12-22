@@ -60,7 +60,7 @@ export default function Stash() {
   const [stashAs, setStashAs] = useState(null);
   const [query, setQuery] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
-  const [noteFile, setNoteFile] = useState(null);
+  const [noteFiles, setNoteFiles] = useState(null);
 
   // The store/source filters live in the URL (?store=&source=) so a filtered
   // view is shareable and survives a reload. A missing param means "All";
@@ -341,23 +341,23 @@ export default function Stash() {
     else await stashResult(pending.item, store, note, nsfw);
   }
 
-  // Starting a note — from the + button beside the search box, or from an image
-  // dropped on the page, which arrives here as `file` and opens the modal with
-  // it already attached. A note is written rather than analyzed, and lands in
+  // Starting a note — from the + button beside the search box, or from files
+  // dropped on the page, which arrive here as `files` and open the modal with
+  // them already attached. A note is written rather than analyzed, and lands in
   // the viewer's own Notes store behind the same login gate as stashing.
   const startNote = useCallback(
-    (file = null) => {
+    (files = null) => {
       if (!user) {
         requestLogin();
         return;
       }
-      setNoteFile(file);
+      setNoteFiles(files);
       setNoteOpen(true);
     },
     [user, requestLogin],
   );
 
-  // An image dropped anywhere on the page starts a note with it attached. The
+  // Images dropped anywhere on the page start a note with them attached. The
   // listeners are on the window so that a file dropped outside any drop target
   // still can't be handled by the browser, which would navigate away from the
   // app. dragover has to be prevented for a drop to fire at all.
@@ -368,15 +368,16 @@ export default function Stash() {
     const onDrop = (e) => {
       // An open modal handles its own drops (see NoteModal) and marks them done
       if (e.defaultPrevented) return;
-      const file = e.dataTransfer?.files?.[0];
-      if (!file) return;
+      const dropped = [...(e.dataTransfer?.files || [])];
+      if (!dropped.length) return;
       e.preventDefault();
       // Leave a drop over some other dialog to that dialog, rather than stacking
       // a new note on top of it
       if (document.querySelector('[aria-modal="true"]')) return;
-      // An image or a text file starts a note (attached / loaded in); anything
+      // Images and text files start a note (attached / loaded in); anything
       // else is swallowed rather than popping a modal the user can't use
-      if (isNoteFile(file)) startNote(file);
+      const files = dropped.filter(isNoteFile);
+      if (files.length) startNote(files);
     };
     window.addEventListener("dragover", onDragOver);
     window.addEventListener("drop", onDrop);
@@ -388,16 +389,16 @@ export default function Stash() {
 
   function closeNote() {
     setNoteOpen(false);
-    setNoteFile(null);
+    setNoteFiles(null);
   }
 
-  async function handleSaveNote({ text, image, imageName, nsfw, ai }) {
+  async function handleSaveNote({ text, images, nsfw, ai }) {
     if (!user) return;
     // Stays up until the result toast below replaces it; AI can take a while.
     if (ai) showToast(t("app.aiGenerating"), null);
     try {
-      const { item } = await api.createNote(user, { text, image, imageName, nsfw, ai });
-      track("create_note", { image: Boolean(image), ai: ai === true });
+      const { item } = await api.createNote(user, { text, images, nsfw, ai });
+      track("create_note", { image: images.length > 0, images: images.length, ai: ai === true });
       if (isOwner) setItems((prev) => [item, ...prev]);
       closeNote();
       showToast(t("app.toastStashed", { name: toastName(item, t) }));
@@ -406,6 +407,8 @@ export default function Stash() {
         showToast(t("app.noteEmpty"));
       } else if (err.code === "INVALID_IMAGE") {
         showToast(t("app.invalidImage"));
+      } else if (err.code === "TOO_MANY_IMAGES") {
+        showToast(t("app.tooManyImages", { max: api.MAX_NOTE_IMAGES }));
       } else if (err.code === "IMAGE_TOO_LARGE") {
         showToast(t("app.imageTooLarge", { max: api.MAX_NOTE_IMAGE_MB }));
       } else {
@@ -603,7 +606,7 @@ export default function Stash() {
         )}
       </main>
 
-      <NoteModal isOpen={noteOpen} initialFile={noteFile} onClose={closeNote} onSave={handleSaveNote} />
+      <NoteModal isOpen={noteOpen} initialFiles={noteFiles} onClose={closeNote} onSave={handleSaveNote} />
       {detail && (
         <ItemDetailModal
           item={detail}

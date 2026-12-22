@@ -271,19 +271,25 @@ export default function ItemDetailModal({
           </div>
         </div>
 
-        {item.kind === "note" && item.iconUrl && (
-          <div>
-            <div className={styles.labelRow}>
-              <label className={styles.label}>{t("app.image")}</label>
-              <a href={item.iconUrl} target="_blank" rel="noreferrer" className={styles.shotLink}>
-                {t("app.imageOpen")} ↗
-              </a>
+        {/* Every image the note carries, one under another, each opening on
+            its own. An older note lists just its iconUrl. */}
+        {item.kind === "note" &&
+          (item.imageUrls?.length ? item.imageUrls : item.iconUrl ? [item.iconUrl] : []).map((src, i, all) => (
+            <div key={src}>
+              <div className={styles.labelRow}>
+                <label className={styles.label}>
+                  {t("app.image")}
+                  {all.length > 1 && ` ${i + 1}/${all.length}`}
+                </label>
+                <a href={src} target="_blank" rel="noreferrer" className={styles.shotLink}>
+                  {t("app.imageOpen")} ↗
+                </a>
+              </div>
+              <div className={styles.shotWrap}>
+                <img src={src} alt={title} className={styles.shot} loading="lazy" />
+              </div>
             </div>
-            <div className={styles.shotWrap}>
-              <img src={item.iconUrl} alt={title} className={styles.shot} loading="lazy" />
-            </div>
-          </div>
-        )}
+          ))}
 
         {item.preview && (
           <div>

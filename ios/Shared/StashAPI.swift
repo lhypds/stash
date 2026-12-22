@@ -19,6 +19,7 @@ struct APIError: LocalizedError {
         case "USER_EXISTS": message = String(localized: "That name is taken.")
         case "USER_NOT_FOUND": message = String(localized: "No account has that name.")
         case "LOGIN_REQUIRED": message = String(localized: "Signed out — sign in again in the stash app.")
+        case "TOO_MANY_IMAGES": message = String(localized: "Too many pictures.")
         case "IMAGE_TOO_LARGE": message = String(localized: "The picture is too large.")
         case "INVALID_SAFE_IPS": message = String(localized: "Safe IP must be IP addresses or CIDR ranges")
         default:
@@ -82,6 +83,9 @@ struct StashItem: Decodable, Identifiable, Hashable {
     var byline: String
     var url: String
     var iconUrl: String?
+    /// Every picture a note carries, in the order they were put in; the first
+    /// is its iconUrl. Empty for anything that is not a note.
+    var imageUrls: [String]
     var note: String
     var stashedAt: String?
     /// A page's opening text, read off it when it was stashed.
@@ -106,7 +110,7 @@ struct StashItem: Decodable, Identifiable, Hashable {
     var id: String { "\(store)/\(itemId)" }
 
     enum CodingKeys: String, CodingKey {
-        case store, itemId, kind, name, byline, url, iconUrl, note, stashedAt
+        case store, itemId, kind, name, byline, url, iconUrl, imageUrls, note, stashedAt
         case preview, installCommand, video, screenshotUrl, screenshotFailed, nsfw, ai
     }
 
@@ -119,6 +123,7 @@ struct StashItem: Decodable, Identifiable, Hashable {
         byline = (try? values.decodeIfPresent(String.self, forKey: .byline)) ?? ""
         url = (try? values.decodeIfPresent(String.self, forKey: .url)) ?? ""
         iconUrl = try? values.decodeIfPresent(String.self, forKey: .iconUrl)
+        imageUrls = (try? values.decodeIfPresent([String].self, forKey: .imageUrls)) ?? []
         note = (try? values.decodeIfPresent(String.self, forKey: .note)) ?? ""
         stashedAt = try? values.decodeIfPresent(String.self, forKey: .stashedAt)
         preview = (try? values.decodeIfPresent(String.self, forKey: .preview)).flatMap { $0?.isEmpty == false ? $0 : nil }
@@ -344,16 +349,19 @@ final class StashAPI {
         }
     }
 
-    /// Writes a note: its text, and a picture where there is one (JPEG).
-    /// `nsfw` flags it; `ai` has the server think about it as it is saved
-    /// (as the website's note form's boxes).
-    func note(_ text: String, image: Data?, nsfw: Bool = false, ai: Bool = false) async throws {
+    /// The most pictures one note takes (as the server's MAX_NOTE_IMAGES).
+    static let maxNoteImages = 9
+
+    /// Writes a note: its text, and its pictures where there are any (JPEG),
+    /// in the order given. `nsfw` flags it; `ai` has the server think about
+    /// it as it is saved (as the website's note form's boxes).
+    func note(_ text: String, images: [Data] = [], nsfw: Bool = false, ai: Bool = false) async throws {
         var body: [String: Any] = ["text": text, "nsfw": nsfw, "ai": ai]
-        if let image {
-            body["image"] = "data:image/jpeg;base64," + image.base64EncodedString()
-            body["imageName"] = "photo.jpg"
+        if !images.isEmpty {
+            body["images"] = images.map { ["data": "data:image/jpeg;base64," + $0.base64EncodedString(), "name": "photo.jpg"] }
         }
-        _ = try await authed("POST", try userPath("/notes"), json: body, timeout: 120)
+        // Several pictures are a lot to send up: longer than the one was given.
+        _ = try await authed("POST", try userPath("/notes"), json: body, timeout: images.count > 1 ? 300 : 120)
     }
 
     func items() async throws -> [StashItem] {

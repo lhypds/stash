@@ -1057,6 +1057,22 @@
         }
       }
     },
+    "Too many pictures.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像が多すぎます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片太多。"
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "ja": {

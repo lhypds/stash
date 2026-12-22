@@ -27,15 +27,13 @@ function named(file) {
   return new File([file], `pasted-image.${ext}`, { type: file.type });
 }
 
-// The first file on a clipboard a note can take, images first — a copied image
-// often rides along with the HTML it came from. Older browsers only expose the
-// files through `items`, hence the fallback. Returns null for a paste that
-// carries no file at all, which is every ordinary text paste.
-export function clipboardFile(clipboardData) {
+// The files on a clipboard a note can take — one screenshot, or several images
+// copied together. Older browsers only expose the files through `items`, hence
+// the fallback. Empty for a paste that carries no file at all, which is every
+// ordinary text paste.
+export function clipboardFiles(clipboardData) {
   const carried = clipboardData?.files?.length
     ? [...clipboardData.files]
     : [...(clipboardData?.items || [])].filter((i) => i.kind === "file").map((i) => i.getAsFile());
-  const files = carried.filter(isNoteFile);
-  const file = files.find(isImageFile) || files[0];
-  return file ? named(file) : null;
+  return carried.filter(isNoteFile).map(named);
 }

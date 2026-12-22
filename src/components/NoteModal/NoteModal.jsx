@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Checkbox, Modal, TextArea, showToast } from "@ui";
-import { MAX_NOTE_IMAGE_MB } from "@utils/api";
-import { clipboardFile, isImageFile, isTextFile } from "@utils/file";
+import { MAX_NOTE_IMAGE_MB, MAX_NOTE_IMAGES } from "@utils/api";
+import { clipboardFiles, isImageFile, isTextFile } from "@utils/file";
 import styles from "./note.module.css";
 
 const MAX_IMAGE_BYTES = MAX_NOTE_IMAGE_MB * 1024 * 1024;
@@ -16,30 +16,45 @@ const MAX_TEXT_BYTES = MAX_TEXT_MB * 1024 * 1024;
 // Kept in step with .textArea's min-height.
 const NOTE_HEIGHT = 260;
 
+// A file's contents, read whole: as text, or as the data: URL an image is
+// previewed from and sent as. Null for one that can't be read.
+const readFile = (file, as) =>
+  new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => resolve(null);
+    if (as === "text") reader.readAsText(file);
+    else reader.readAsDataURL(file);
+  });
+
 // Writes a new note: free text whose first line becomes the card title, plus
-// one optional attached image, and an nsfw flag (the NS box beside Stash, as
-// in StashAsModal) that keeps the note out of the listing while
-// settings.hideNsfw is on. `initialFile` is a file the note is opening with — one dropped on
-// the page rather than picked in here. `onSave` gets
-// { text, image, imageName, nsfw }; image is a data: URL, which is how the
-// server takes it, and imageName the file it came from.
-export default function NoteModal({ isOpen, initialFile = null, onClose, onSave }) {
+// any attached images (up to MAX_NOTE_IMAGES), and an nsfw flag (the NS box
+// beside Stash, as in StashAsModal) that keeps the note out of the listing
+// while settings.hideNsfw is on. `initialFiles` are files the note is opening
+// with — dropped on the page rather than picked in here. `onSave` gets
+// { text, images, nsfw, ai }; each image is { data, name }: a data: URL, which
+// is how the server takes it, and the file it came from.
+export default function NoteModal({ isOpen, initialFiles = null, onClose, onSave }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
-  const [image, setImage] = useState(null);
-  const [imageName, setImageName] = useState("");
+  // Attached images in the order they were added: { id, data, name }
+  const [images, setImages] = useState([]);
   const [nsfw, setNsfw] = useState(false);
   const [ai, setAi] = useState(false);
   const [saving, setSaving] = useState(false);
   const textRef = useRef(null);
   const fileRef = useRef(null);
   const formRef = useRef(null);
+  // How many images are attached or still being read in. State lags behind a
+  // batch that is mid-read, so the limit is counted here instead.
+  const takenRef = useRef(0);
+  const nextIdRef = useRef(0);
 
   useEffect(() => {
     if (!isOpen) return;
     setText("");
-    setImage(null);
-    setImageName("");
+    setImages([]);
+    takenRef.current = 0;
     setNsfw(false);
     setAi(false);
     setSaving(false);
@@ -47,61 +62,82 @@ export default function NoteModal({ isOpen, initialFile = null, onClose, onSave 
   }, [isOpen]);
 
   // The one path every file takes, however it arrives — picked with the button,
-  // dropped on the modal, or dropped on the page before the modal even opened.
-  // An image becomes the attachment; a text file is read into the writing area.
-  const acceptFile = useCallback(
-    (file) => {
-      if (!file) return;
+  // dropped on the modal, pasted, or dropped on the page before the modal even
+  // opened — and however many arrive at once. Images become attachments; a
+  // text file is read into the writing area.
+  const acceptFiles = useCallback(
+    async (list) => {
+      const files = [...(list || [])].filter(Boolean);
+      if (!files.length) return;
+      // Each kind of refusal is said once, however many files earned it
+      const refused = new Set();
 
-      if (isTextFile(file)) {
+      for (const file of files.filter(isTextFile)) {
         if (file.size > MAX_TEXT_BYTES) {
-          showToast(t("app.textTooLarge", { max: MAX_TEXT_MB }));
-          return;
+          refused.add(t("app.textTooLarge", { max: MAX_TEXT_MB }));
+          continue;
         }
-        const reader = new FileReader();
+        // One after another, so several text files land in the order given
+        const loaded = await readFile(file, "text");
+        if (loaded === null) {
+          refused.add(t("app.invalidFile"));
+          continue;
+        }
         // Appended rather than assigned, so dropping a file never wipes out
         // something already typed. With an empty area it just loads the text.
-        reader.onload = () => {
-          const loaded = String(reader.result);
-          setText((prev) => (prev.trim() ? `${prev}\n${loaded}` : loaded));
-        };
-        reader.onerror = () => showToast(t("app.invalidFile"));
-        reader.readAsText(file);
-        return;
+        setText((prev) => (prev.trim() ? `${prev}\n${loaded}` : loaded));
       }
 
-      if (!isImageFile(file)) {
-        showToast(t("app.invalidFile"));
-        return;
+      if (files.some((f) => !isTextFile(f) && !isImageFile(f))) refused.add(t("app.invalidFile"));
+
+      let picked = files.filter(isImageFile).filter((file) => {
+        if (file.size <= MAX_IMAGE_BYTES) return true;
+        refused.add(t("app.imageTooLarge", { max: MAX_NOTE_IMAGE_MB }));
+        return false;
+      });
+      const room = MAX_NOTE_IMAGES - takenRef.current;
+      if (picked.length > room) {
+        refused.add(t("app.tooManyImages", { max: MAX_NOTE_IMAGES }));
+        picked = picked.slice(0, room);
       }
-      if (file.size > MAX_IMAGE_BYTES) {
-        showToast(t("app.imageTooLarge", { max: MAX_NOTE_IMAGE_MB }));
-        return;
+      // Claimed before the read, so a second batch arriving meanwhile can't
+      // also fill the same room
+      takenRef.current += picked.length;
+      const read = await Promise.all(
+        picked.map(async (file) => {
+          const data = await readFile(file, "dataURL");
+          return data && { id: nextIdRef.current++, data, name: file.name };
+        }),
+      );
+      const loaded = read.filter(Boolean);
+      if (loaded.length < picked.length) {
+        takenRef.current -= picked.length - loaded.length;
+        refused.add(t("app.invalidImage"));
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        setImage(String(reader.result));
-        setImageName(file.name);
-      };
-      reader.onerror = () => showToast(t("app.invalidImage"));
-      reader.readAsDataURL(file);
+      if (loaded.length) setImages((prev) => [...prev, ...loaded]);
+      if (refused.size) showToast([...refused].join(" "));
     },
     [t],
   );
 
-  function pickImage(e) {
-    const file = e.target.files?.[0];
+  function pickImages(e) {
+    const files = [...(e.target.files || [])];
     // Let the same file be picked again after being removed
     e.target.value = "";
-    acceptFile(file);
+    acceptFiles(files);
   }
 
-  // An image the note opened with (dropped on the page) goes through the same
-  // checks as a picked one. Declared after the reset above so it wins on open,
-  // and re-runs if another image is dropped while the modal is already up.
+  function removeImage(id) {
+    setImages((prev) => prev.filter((i) => i.id !== id));
+    takenRef.current -= 1;
+  }
+
+  // Files the note opened with (dropped on the page) go through the same
+  // checks as picked ones. Declared after the reset above so it wins on open,
+  // and re-runs if more are dropped while the modal is already up.
   useEffect(() => {
-    if (isOpen && initialFile) acceptFile(initialFile);
-  }, [isOpen, initialFile, acceptFile]);
+    if (isOpen && initialFiles?.length) acceptFiles(initialFiles);
+  }, [isOpen, initialFiles, acceptFiles]);
 
   // The drop target is the whole dialog — title bar included — rather than just
   // the attach button, so the listeners go on the modal box itself instead of
@@ -125,7 +161,7 @@ export default function NoteModal({ isOpen, initialFile = null, onClose, onSave 
       delete dialog.dataset.dragging;
       if (!e.dataTransfer?.files?.length) return;
       e.preventDefault();
-      acceptFile(e.dataTransfer.files[0]);
+      acceptFiles(e.dataTransfer.files);
     };
     dialog.addEventListener("dragover", onDragOver);
     dialog.addEventListener("dragleave", onDragLeave);
@@ -135,9 +171,9 @@ export default function NoteModal({ isOpen, initialFile = null, onClose, onSave 
       dialog.removeEventListener("dragleave", onDragLeave);
       dialog.removeEventListener("drop", onDrop);
     };
-  }, [isOpen, acceptFile]);
+  }, [isOpen, acceptFiles]);
 
-  // Pasting takes an image off the clipboard — a screenshot, or one copied from
+  // Pasting takes images off the clipboard — a screenshot, or one copied from
   // a page — the same way dropping one does. The listener is on the document so
   // a paste lands wherever focus sits, not only in the writing area, and the
   // default paste is only prevented for a file the note takes: a text paste,
@@ -145,17 +181,17 @@ export default function NoteModal({ isOpen, initialFile = null, onClose, onSave 
   useEffect(() => {
     if (!isOpen) return;
     const onPaste = (e) => {
-      const file = clipboardFile(e.clipboardData);
-      if (!file) return;
+      const files = clipboardFiles(e.clipboardData);
+      if (!files.length) return;
       e.preventDefault();
-      acceptFile(file);
+      acceptFiles(files);
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [isOpen, acceptFile]);
+  }, [isOpen, acceptFiles]);
 
   // An image on its own is enough; only a blank note with no image is nothing.
-  const empty = !text.trim() && !image;
+  const empty = !text.trim() && !images.length;
 
   async function save() {
     if (saving) return;
@@ -166,7 +202,7 @@ export default function NoteModal({ isOpen, initialFile = null, onClose, onSave 
     }
     setSaving(true);
     try {
-      await onSave({ text, image, imageName, nsfw, ai });
+      await onSave({ text, images: images.map(({ data, name }) => ({ data, name })), nsfw, ai });
     } finally {
       setSaving(false);
     }
@@ -184,28 +220,40 @@ export default function NoteModal({ isOpen, initialFile = null, onClose, onSave 
         />
 
         <div className={styles.imageRow}>
-          <input ref={fileRef} type="file" accept="image/*" className={styles.file} onChange={pickImage} />
-          <button type="button" className={styles.uploadBtn} onClick={() => fileRef.current?.click()}>
+          <input ref={fileRef} type="file" accept="image/*" multiple className={styles.file} onChange={pickImages} />
+          <button
+            type="button"
+            className={styles.uploadBtn}
+            disabled={images.length >= MAX_NOTE_IMAGES}
+            onClick={() => fileRef.current?.click()}
+          >
             {t("app.attachImage")}
           </button>
-          {imageName && <span className={styles.imageName}>{imageName}</span>}
+          {images.length === 1 && <span className={styles.imageName}>{images[0].name}</span>}
+          {images.length > 1 && (
+            <span className={styles.imageName}>
+              {images.length} / {MAX_NOTE_IMAGES}
+            </span>
+          )}
         </div>
 
-        {image && (
-          <div className={styles.previewWrap}>
-            <img src={image} alt={imageName} className={styles.preview} />
-            <button
-              type="button"
-              className={styles.removeBtn}
-              onClick={() => {
-                setImage(null);
-                setImageName("");
-              }}
-              aria-label={t("app.removeImage")}
-              title={t("app.removeImage")}
-            >
-              ✕
-            </button>
+        {/* One image is shown whole; several become a grid of square thumbs */}
+        {images.length > 0 && (
+          <div className={images.length === 1 ? styles.previews : `${styles.previews} ${styles.previewGrid}`}>
+            {images.map((image) => (
+              <div key={image.id} className={styles.previewWrap} title={image.name}>
+                <img src={image.data} alt={image.name} className={styles.preview} />
+                <button
+                  type="button"
+                  className={styles.removeBtn}
+                  onClick={() => removeImage(image.id)}
+                  aria-label={t("app.removeImage")}
+                  title={t("app.removeImage")}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
           </div>
         )}
 

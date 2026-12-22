@@ -103,6 +103,7 @@
     "invalidImage": "该文件不是可用的图片。",
     "invalidFile": "只能添加图片或文本文件。",
     "imageTooLarge": "图片太大了（最大 {{max}} MB）。",
+    "tooManyImages": "一条笔记最多添加 {{max}} 张图片。",
     "textTooLarge": "文本文件太大了（最大 {{max}} MB）。",
     "image": "图片",
     "imageOpen": "查看完整图片",

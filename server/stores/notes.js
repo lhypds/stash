@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import sharp from "sharp";
 
 // Notes are the one store that isn't scraped from a URL — the user writes them
-// in the app, optionally attaching one image. Everything here is about turning
+// in the app, optionally attaching images. Everything here is about turning
 // that raw input into the same item.json shape every other store produces.
 
 // A note's title is its first non-empty line, so the card has something to show
@@ -23,6 +23,22 @@ export function noteTitle(text) {
 // Attached images arrive as a data: URL in the JSON body (no multipart parser in
 // this server), capped well under the notes route's body limit.
 export const MAX_NOTE_IMAGE_BYTES = 8 * 1024 * 1024;
+
+// How many images one note can carry. Mirrored by MAX_NOTE_IMAGES in the
+// clients, which stop taking more before the server has to refuse them.
+export const MAX_NOTE_IMAGES = 9;
+
+// What a note request attaches, as a list of { data, name } — `data` a data:
+// URL. The plural `images` is what the clients send; the single
+// `image`/`imageName` pair is the older shape, still sent by anything that
+// attaches just the one.
+export function noteImages(body) {
+  if (Array.isArray(body?.images)) {
+    return body.images.map((i) => ({ data: i?.data, name: typeof i?.name === "string" ? i.name : "" }));
+  }
+  if (typeof body?.image === "string" && body.image !== "") return [{ data: body.image, name: body.imageName }];
+  return [];
+}
 
 // Decodes a `data:image/...;base64,...` string into raw bytes, or null if it
 // isn't one / is oversized.
@@ -54,7 +70,9 @@ const isSafeChar = (ch) => {
   return code > 31 && code !== 127 && !UNSAFE_CHARS.includes(ch);
 };
 
-export function noteImageName(name) {
+// `taken` is the names already used in the note's directory: two photos off a
+// phone are both "photo", so a later one is numbered rather than overwriting.
+export function noteImageName(name, taken = []) {
   let base = [
     ...String(name || "")
       .split(/[/\\]/)
@@ -68,16 +86,20 @@ export function noteImageName(name) {
     .trim();
   // "screenshot" is the one name the server writes itself (for other stores)
   if (!base || base.toLowerCase() === "screenshot") base = "image";
-  return `${base}.webp`;
+  // Compared caselessly: "A.webp" and "a.webp" are one file on some disks.
+  const used = new Set(taken.map((f) => f.toLowerCase()));
+  let file = `${base}.webp`;
+  for (let n = 2; used.has(file.toLowerCase()); n++) file = `${base}-${n}.webp`;
+  return file;
 }
 
 // Writes an attached image into the note's own directory, named after the file
 // it came from. Returns the filename, or null if the bytes turn out not to be a
 // decodable image.
-export async function saveNoteImage(dir, dataUrl, name) {
+export async function saveNoteImage(dir, dataUrl, name, taken = []) {
   const buf = decodeImageDataUrl(dataUrl);
   if (!buf) return null;
-  const file = noteImageName(name);
+  const file = noteImageName(name, taken);
   try {
     // Phone cameras leave the sensor's landscape pixels alone and record which
     // way was up as an EXIF Orientation tag. Browsers honor that tag, which is

@@ -156,9 +156,13 @@ struct ItemModal: View {
                 .foregroundStyle(.secondary)
             }
 
-            if item.kind == "note", let picture = model.resolve(item.iconUrl) {
-                section("Image", open: picture) {
-                    Picture(url: picture, kind: item.kind)
+            // Every picture the note carries, one under another, each with
+            // its own way out to the whole of it.
+            if item.kind == "note" {
+                ForEach(pictures, id: \.self) { picture in
+                    section("Image", open: picture) {
+                        Picture(url: picture, kind: item.kind)
+                    }
                 }
             }
 
@@ -314,6 +318,13 @@ struct ItemModal: View {
     }
 
     // MARK: - doing
+
+    /// A note's pictures, in order. One written before notes took several
+    /// lists only the one it has.
+    private var pictures: [URL] {
+        let paths = item.imageUrls.isEmpty ? [item.iconUrl].compactMap { $0 } : item.imageUrls
+        return paths.compactMap { model.resolve($0) }
+    }
 
     /// The type line, as the web's: "[Source] Kind", without the source for a
     /// page or a note.

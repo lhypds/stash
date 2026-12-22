@@ -109,10 +109,10 @@ final class StashDraft {
                 guard let analyzed else { return }
                 try await api.stash(analyzed, as: store, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
             case .text:
-                try await api.note(note, image: nil)
+                try await api.note(note)
             case .image(let image):
                 let jpeg = await Task.detached(priority: .userInitiated) { Self.jpeg(of: image) }.value
-                try await api.note(note.trimmingCharacters(in: .whitespacesAndNewlines), image: jpeg)
+                try await api.note(note.trimmingCharacters(in: .whitespacesAndNewlines), images: [jpeg].compactMap { $0 })
             }
             phase = .done
         } catch let error as APIError where error.code == "ALREADY_STASHED" {

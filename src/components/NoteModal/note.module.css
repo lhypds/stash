@@ -47,8 +47,12 @@
   white-space: nowrap;
 }
 
-.uploadBtn:hover {
+.uploadBtn:hover:not(:disabled) {
   background: var(--soft);
+}
+
+.uploadBtn:disabled {
+  opacity: 0.35;
 }
 
 .imageName {
@@ -69,6 +73,27 @@
 .preview {
   display: block;
   width: 100%;
+}
+
+/* Several images: square thumbs side by side, each cropped to fill its cell,
+   in a box that scrolls once there are more rows than fit. */
+.previewGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.previewGrid .previewWrap {
+  aspect-ratio: 1;
+  max-height: none;
+  overflow: hidden;
+}
+
+.previewGrid .preview {
+  height: 100%;
+  object-fit: cover;
 }
 
 .removeBtn {

@@ -48,6 +48,9 @@ export const SHOT_STORES = new Set(["pages", "chats"]);
 // server, so an oversized pick is caught before it's read and base64-inflated.
 export const MAX_NOTE_IMAGE_MB = 8;
 
+// How many images one note can carry. Mirrors MAX_NOTE_IMAGES on the server.
+export const MAX_NOTE_IMAGES = 9;
+
 const userPath = (username) => encodeURIComponent(username);
 
 export const searchStore = (store, term, country = "us") =>
@@ -85,13 +88,14 @@ export const getStash = (username) => request(`/api/users/${userPath(username)}/
 
 export const stashItem = (username, item) => request(`/api/users/${userPath(username)}/items`, json("POST", item));
 
-// Writes a new note into the Notes store. `image` is an optional data: URL of
-// one attached image, `imageName` the file it came from — the server stores it
-// under that name, re-encoded to webp. `nsfw` flags the note as in stashItem.
-export const createNote = (username, { text, image, imageName, nsfw = false, ai = false }) =>
+// Writes a new note into the Notes store. `images` are its attached images, in
+// order, each { data, name }: a data: URL and the file it came from — the
+// server stores each under that name, re-encoded to webp. `nsfw` flags the
+// note as in stashItem.
+export const createNote = (username, { text, images = [], nsfw = false, ai = false }) =>
   request(
     `/api/users/${userPath(username)}/notes`,
-    json("POST", { text, image: image || null, imageName: imageName || null, nsfw: nsfw === true, ai: ai === true }),
+    json("POST", { text, images: images.map(({ data, name }) => ({ data, name: name || null })), nsfw: nsfw === true, ai: ai === true }),
   );
 
 // `store` locates the item in the source stash; `toStore` is where the copy
