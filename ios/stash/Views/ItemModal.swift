@@ -68,14 +68,14 @@ struct ItemModal: View {
                     header
                     ScrollView {
                         content
-                            .padding(.horizontal, Compact.inset)
+                            .padding(.horizontal, 4)
                             .padding(.bottom, 4)
                     }
                     .frame(maxHeight: screen.size.height * 0.72)
                     .fixedSize(horizontal: false, vertical: true)
                     footer
                 }
-                .padding(Compact.margin)
+                .padding(8)
                 .frame(maxWidth: min(screen.size.width - 2 * Compact.margin, 440))
                 .background(Stash.background, in: RoundedRectangle(cornerRadius: Compact.corner + 4))
                 .compositingGroup()
@@ -100,7 +100,7 @@ struct ItemModal: View {
     // MARK: - parts
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .top, spacing: 14) {
             Text(verbatim: item.title)
                 .fontWeight(.semibold)
                 .lineLimit(2)
@@ -122,7 +122,8 @@ struct ItemModal: View {
         }
         .buttonStyle(StillButtonStyle())
         .disabled(busy != nil)
-        .padding(.horizontal, Compact.inset)
+        .padding(.horizontal, 4)
+        .padding(.top, 4)
     }
 
     @ViewBuilder private var content: some View {
@@ -275,7 +276,7 @@ struct ItemModal: View {
                 .padding(.bottom, 2)
             }
             HStack(spacing: 10) {
-                Toggle("NSFW", isOn: $nsfw)
+                Toggle("NS", isOn: $nsfw)
                     .toggleStyle(CheckToggleStyle())
                     .font(Compact.small)
                 Spacer()
@@ -298,7 +299,7 @@ struct ItemModal: View {
             }
             .buttonStyle(StillButtonStyle())
         }
-        .padding(.horizontal, Compact.inset)
+        .padding(.horizontal, 4)
     }
 
     @ViewBuilder private func section<Content: View>(_ label: LocalizedStringKey, open: URL? = nil, @ViewBuilder content: () -> Content) -> some View {

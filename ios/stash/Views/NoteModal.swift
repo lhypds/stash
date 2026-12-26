@@ -153,7 +153,7 @@ struct NoteModal: View {
                 Text(verbatim: error).font(Compact.small).foregroundStyle(.red)
             }
             HStack(spacing: 10) {
-                Toggle("NSFW", isOn: $nsfw)
+                Toggle("NS", isOn: $nsfw)
                     .toggleStyle(CheckToggleStyle())
                 Toggle(isOn: $ai) { Text(verbatim: "AI") }
                     .toggleStyle(CheckToggleStyle())
