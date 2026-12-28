@@ -1,0 +1,18 @@
+{
+  "name": "stash",
+  "seo": {
+    "blurb": "keep the links and things you find",
+    "title": "stash — keep the links, videos and notes you find",
+    "description": "Stash is a link keeper: paste a URL and it works out what it is — page, post, publisher, video, channel, chat, repository, app or skill — and files it, with a note attached, in a collection you can share.",
+    "category": "BrowserApplication",
+    "os": "Web, iOS",
+    "keywords": "bookmark manager, link saver, read it later, collections, notes, self hosted"
+  },
+  "repositories": [
+    {
+      "github": "https://github.com/lhypds/stash",
+      "online": "https://stash.gcc3.com",
+      "download": ""
+    }
+  ]
+}

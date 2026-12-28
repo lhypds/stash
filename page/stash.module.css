@@ -1,0 +1,333 @@
+/* stash — a shelf for things you found. Blue marks anything kept, on a
+   neutral flat enough that the page reads as one material. */
+.page {
+  --stash-ink: #000000;
+  --stash-ground: #ffffff;
+  --stash-accent: #2563eb;
+  /* Drawn on --stash-ink, where ground-coloured marks would vanish. */
+  --stash-on-ink: #ffffff;
+  --stash-on-ink-muted: #9a9a9a;
+  --stash-on-ink-hairline: #333333;
+  /* Solid accent buttons need somewhere to go on hover. */
+  --stash-hover: #1d4fbc;
+  --stash-muted: #6e6e6e;
+  --stash-hairline: #e0e0e0;
+  --stash-wash: #f0f4ff;
+  --stash-tint: #e0eaff;
+
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--landing-gutter) 40px;
+  box-sizing: border-box;
+  color: var(--stash-ink);
+  /* The app's tint washes the top of the page and fades into the ground,
+     like the coloured panel on its card in /apps. */
+  background:
+    linear-gradient(180deg, var(--stash-tint) 0, var(--stash-ground) 560px) no-repeat,
+    var(--stash-ground);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: var(--tracking-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 0 0 0;
+  font-size: 13px;
+}
+
+.home {
+  color: var(--stash-ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--stash-accent);
+}
+
+.home:hover {
+  background: var(--stash-wash);
+}
+
+.crumb {
+  color: var(--stash-muted);
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 44px;
+  /* Top, not centre: the screenshot column is much taller than the text, and
+     centring would drop the title below where every other page starts. */
+  align-items: start;
+  padding: 58px 0 50px 0;
+  border-bottom: 1px solid var(--stash-hairline);
+}
+
+/* The shot is a wide grid of cards; it reads at any size, so the text keeps
+   its own column rather than being squeezed beside a picture. */
+.shot {
+  margin: 0;
+}
+
+/* Where stash runs, as pills like the ones on its card on the apps page. */
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platforms li {
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--stash-accent);
+  background: #e0eaff;
+  border-radius: 980px;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--stash-hairline);
+  border-radius: 28px;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--font-project-title);
+  font-size: 68px;
+  font-weight: 700;
+  letter-spacing: var(--font-project-title-spacing);
+  line-height: 1;
+}
+
+.tagline {
+  margin: 18px 0 0 0;
+  max-width: 24em;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: var(--tracking-heading);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 16px 0 0 0;
+  max-width: 42em;
+  font-size: 15px;
+  color: var(--stash-muted);
+}
+
+.actions {
+  /* One width for every button — the widest label's — rather than each
+     taking the width of its own text. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: max-content;
+  max-width: 100%;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.primary,
+.secondary {
+  display: inline-block;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-heading);
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid var(--stash-ink);
+  border-radius: 980px;
+}
+
+.primary {
+  background: var(--stash-accent);
+  border-color: var(--stash-accent);
+  color: #ffffff;
+}
+
+.primary:hover {
+  background: var(--stash-hover);
+  border-color: var(--stash-hover);
+}
+
+.secondary {
+  background: var(--stash-ground);
+  color: var(--stash-ink);
+}
+
+.secondary:hover {
+  background: var(--stash-ink);
+  color: var(--stash-ground);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--stash-accent);
+  outline-offset: 2px;
+}
+
+/* Sections */
+.section {
+  padding: 44px 0;
+  border-bottom: 1px solid var(--stash-hairline);
+}
+
+/* For a section that already closes with a rule of its own. */
+.sectionFlush {
+  padding: 44px 0;
+}
+
+.label {
+  margin: 0 0 22px 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-heading);
+  color: var(--stash-ink);
+}
+
+.sectionLede {
+  margin: 0 0 22px 0;
+  max-width: 42em;
+  font-size: 15px;
+  color: var(--stash-muted);
+}
+
+/* Stores */
+.stores {
+  border-top: 1px solid var(--stash-hairline);
+}
+
+.store {
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--stash-hairline);
+}
+
+/* The store icons, sized to sit on the name's own line. */
+.icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 9px;
+  vertical-align: -3px;
+}
+
+.storeName {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-heading);
+}
+
+.storeSources {
+  font-size: 14px;
+  color: var(--stash-muted);
+}
+
+/* Features */
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(252px, 1fr));
+  gap: 28px;
+}
+
+.featureName {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.featureBody {
+  margin: 0;
+  font-size: 14px;
+  color: var(--stash-muted);
+}
+
+/* Footer */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 28px;
+  font-size: 13px;
+  color: var(--stash-muted);
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.footerLinks a {
+  color: var(--stash-ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--stash-hairline);
+}
+
+.footerLinks a:hover {
+  border-color: var(--stash-accent);
+}
+
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 36px 0 32px 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .wordmark {
+    font-size: 48px;
+  }
+
+  .shot img {
+    border-radius: 22px;
+  }
+
+  .tagline {
+    font-size: 20px;
+  }
+
+  .store {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+/* Everything below the top bar keeps to a 1080px column; the bar itself
+   stays with the window edges. */
+.hero,
+.section,
+.sectionFlush,
+.footer {
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Buttons at a shared width need more room than a phone has; below
+   that they stack instead of squeezing, and stay equal. */
+@media (max-width: 600px) {
+  .actions {
+    grid-auto-flow: row;
+  }
+}
+
+/* Colour beyond the button: section headings carry the accent, and selected text is marked in the tint. */
+.label { color: var(--stash-accent); }
+.page ::selection { background: var(--stash-tint); }
