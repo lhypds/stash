@@ -97,7 +97,7 @@
   width: 100%;
   height: auto;
   border: 1px solid var(--stash-hairline);
-  border-radius: 28px;
+  border-radius: 16px;
 }
 
 .wordmark {
@@ -296,7 +296,7 @@
   }
 
   .shot img {
-    border-radius: 22px;
+    border-radius: 14px;
   }
 
   .tagline {
